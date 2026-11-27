@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  * Generic armour piece (brass, copper, zinc and slime sets). Replaces the per-set MCreator classes with their
  * Helmet/Chestplate/Leggings/Boots inner classes.
  */
-public class CSAArmorItem extends ArmorItem {
+public class CSAArmorItem extends ArmorItem implements PiglinNeutralArmor {
 	private final boolean piglinNeutral;
 	@Nullable
 	private final String descKey;
@@ -43,6 +43,7 @@ public class CSAArmorItem extends ArmorItem {
 		this(material, type, durabilityMultiplier, piglinNeutral, null, null);
 	}
 
+	/** PORT: was IItemExtension.makesPiglinsNeutral; now read by mixins.armor.PiglinAiMixin. */
 	@Override
 	public boolean makesPiglinsNeutral(ItemStack stack, LivingEntity wearer) {
 		return piglinNeutral;

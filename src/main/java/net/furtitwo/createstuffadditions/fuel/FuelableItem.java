@@ -1,7 +1,5 @@
 package net.furtitwo.createstuffadditions.fuel;
 
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
@@ -9,10 +7,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 
+import net.furtitwo.createstuffadditions.item.CustomFluidHandlerItemStack;
+
 import org.jetbrains.annotations.Nullable;
 
 /**
- * An item that stores lava and/or water through the fluid capability and spends it to work.
+ * An item that stores lava and/or water through the fluid storage (see {@code ModCapabilities}) and spends it to work.
  * Implementors delegate the matching {@code Item} overrides to these defaults.
  */
 public interface FuelableItem {
@@ -31,7 +31,7 @@ public interface FuelableItem {
 	/** Bar follows the emptiest tank, since that is the one that stops the item from working. */
 	default int fuelBarWidth(ItemStack stack) {
 		int tank = limitingTank(stack);
-		IFluidHandlerItem handler = FuelStorage.handler(stack);
+		CustomFluidHandlerItemStack handler = FuelStorage.handler(stack);
 		if (handler == null || handler.getTankCapacity(tank) <= 0)
 			return 0;
 		return Math.min(13, (int) (13f * handler.getFluidInTank(tank).getAmount() / handler.getTankCapacity(tank)));
@@ -42,7 +42,7 @@ public interface FuelableItem {
 	}
 
 	private int limitingTank(ItemStack stack) {
-		IFluidHandlerItem handler = FuelStorage.handler(stack);
+		CustomFluidHandlerItemStack handler = FuelStorage.handler(stack);
 		int best = 0;
 		if (handler == null)
 			return best;

@@ -1,11 +1,5 @@
 package net.furtitwo.createstuffadditions.logic.tank;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerLevel;
@@ -16,17 +10,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
+import net.furtitwo.createstuffadditions.fuel.FuelRefuel;
 import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 import net.furtitwo.createstuffadditions.fuel.FuelType;
 import net.furtitwo.createstuffadditions.init.CreateSaModParticleTypes;
+import net.furtitwo.createstuffadditions.item.CustomFluidHandlerItemStack;
 
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Tossing (Q) a water container or a burnable item while holding a fillable / fuelable item in the off hand pours it
  * into that item instead of dropping it. Empty containers are given back.
+ * <p>
+ * PORT: NeoForge {@code ItemTossEvent} has no Fabric API equivalent. {@code mixins.fuel.PlayerTossMixin} calls
+ * {@link #onItemToss} where NeoForge fired the event ({@code Player.drop(ItemStack, boolean)} and the Q key
+ * {@code ServerPlayer.drop(boolean)}); returning true cancels the drop.
  */
-@EventBusSubscriber
 public final class TossRefuelling {
 	private static final double EFFECT_HEIGHT = 1.45;
 
@@ -48,48 +47,49 @@ public final class TossRefuelling {
 		return null;
 	}
 
-	@SubscribeEvent
-	public static void onItemToss(ItemTossEvent event) {
-		Player player = event.getPlayer();
-		ItemStack tossed = event.getEntity().getItem();
-		pourWater(event, player, tossed);
-		pourFuel(event, player, tossed);
+	/** Called when {@code player} tosses {@code tossed}; true when the item was poured and must not be dropped. */
+	public static boolean onItemToss(Player player, ItemStack tossed) {
+		if (tossed.isEmpty())
+			return false;
+		boolean canceled = pourWater(player, tossed);
+		canceled |= pourFuel(player, tossed);
+		return canceled;
 	}
 
-	private static void pourWater(ItemTossEvent event, Player player, ItemStack tossed) {
+	private static boolean pourWater(Player player, ItemStack tossed) {
 		ItemStack target = player.getOffhandItem();
 		if (!target.is(TankFilling.FILLABLE))
-			return;
-		IFluidHandlerItem handler = FuelStorage.handler(target);
+			return false;
+		CustomFluidHandlerItemStack handler = FuelStorage.handler(target);
 		WaterSource source = waterSource(tossed);
 		if (handler == null || source == null || !TankFilling.hasSpace(handler, target, FuelType.Resource.WATER))
-			return;
+			return false;
 		// The amount poured does not depend on the stack size, the containers given back do
-		ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(source.emptied(), tossed.getCount()));
+		FuelRefuel.giveToPlayer(player, new ItemStack(source.emptied(), tossed.getCount()));
 		FuelStorage.fill(target, FuelType.Resource.WATER, source.mb(), false);
-		event.setCanceled(true);
 		Level level = player.level();
 		if (level instanceof ServerLevel server)
 			server.sendParticles((SimpleParticleType) CreateSaModParticleTypes.WATER_CLOUD.get(), player.getX(), player.getY() + EFFECT_HEIGHT, player.getZ(), 2, 0.2, 0.2, 0.2, 0);
 		TankFilling.playSound(level, player.getX(), player.getY(), player.getZ(), SoundEvents.BUCKET_EMPTY, 1f, 0.5f);
+		return true;
 	}
 
-	private static void pourFuel(ItemTossEvent event, Player player, ItemStack tossed) {
+	private static boolean pourFuel(Player player, ItemStack tossed) {
 		ItemStack target = player.getOffhandItem();
 		if (!target.is(TankFilling.FUELABLE))
-			return;
-		IFluidHandlerItem handler = FuelStorage.handler(target);
-		int burnTime = tossed.getBurnTime(null);
+			return false;
+		CustomFluidHandlerItemStack handler = FuelStorage.handler(target);
+		int burnTime = FuelRefuel.burnTime(tossed);
 		if (handler == null || burnTime <= 1 || !TankFilling.hasSpace(handler, target, FuelType.Resource.LAVA))
-			return;
+			return false;
 		if (tossed.is(Items.LAVA_BUCKET))
-			ItemHandlerHelper.giveItemToPlayer(player, new ItemStack(Items.BUCKET, tossed.getCount()));
-		event.setCanceled(true);
+			FuelRefuel.giveToPlayer(player, new ItemStack(Items.BUCKET, tossed.getCount()));
 		// 10 mB of lava per 200 ticks of burn time (rounded), per item
 		FuelStorage.fill(target, FuelType.Resource.LAVA, (int) (10 * Math.round(burnTime * 0.005) * tossed.getCount()), false);
 		Level level = player.level();
 		if (level instanceof ServerLevel server)
 			server.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + EFFECT_HEIGHT, player.getZ(), 2, 0.2, 0.2, 0.2, 0);
 		TankFilling.playSound(level, player.getX(), player.getY(), player.getZ(), SoundEvents.FIRE_EXTINGUISH, 1f, 0.5f);
+		return true;
 	}
 }

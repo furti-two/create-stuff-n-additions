@@ -1,8 +1,5 @@
 package net.furtitwo.createstuffadditions.logic.drone;
 
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -14,6 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -21,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import net.furtitwo.createstuffadditions.util.PersistentData;
 import net.furtitwo.createstuffadditions.entity.BrassDroneEntity;
 import net.furtitwo.createstuffadditions.entity.DrillModuleEntity;
 import net.furtitwo.createstuffadditions.entity.FanModuleEntity;
@@ -30,7 +29,7 @@ import net.furtitwo.createstuffadditions.init.CreateSaModEntities;
 import net.furtitwo.createstuffadditions.init.CreateSaModItems;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 import java.util.Comparator;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -81,7 +80,7 @@ public final class BrassDroneBehaviour {
 
 	public static void onSpawn(Entity drone) {
 		drone.setShiftKeyDown(true);
-		drone.getPersistentData().putDouble(ROTATE, 1);
+		PersistentData.of(drone).putDouble(ROTATE, 1);
 	}
 
 	/** Hit by the owner or by any non-player entity: drops back as an item. */
@@ -165,7 +164,7 @@ public final class BrassDroneBehaviour {
 		if (motion.y() <= -0.2)
 			drone.setDeltaMovement(new Vec3(motion.x(), motion.y() + 0.1, motion.z()));
 
-		CompoundTag data = drone.getPersistentData();
+		CompoundTag data = PersistentData.of(drone);
 		if (drone.isShiftKeyDown()) {
 			data.putBoolean(STATIC, true);
 			return;
@@ -203,9 +202,12 @@ public final class BrassDroneBehaviour {
 			}
 			return;
 		}
-		if (owner.getCapability(Capabilities.ItemHandler.ENTITY, null) instanceof IItemHandlerModifiable inventory) {
-			for (int slot = 0; slot < inventory.getSlots(); slot++) {
-				if (inventory.getStackInSlot(slot).getItem() == CreateSaModItems.DRONE_CONTROLLER.get()) {
+		// PORT: was owner.getCapability(Capabilities.ItemHandler.ENTITY) (NeoForge PlayerInvWrapper: main + armor + offhand),
+		// i.e. the vanilla player Inventory. Only players can own (tame) a drone.
+		if (owner instanceof Player player) {
+			Inventory inventory = player.getInventory();
+			for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+				if (inventory.getItem(slot).getItem() == CreateSaModItems.DRONE_CONTROLLER.get()) {
 					follow(drone, owner);
 					break;
 				}

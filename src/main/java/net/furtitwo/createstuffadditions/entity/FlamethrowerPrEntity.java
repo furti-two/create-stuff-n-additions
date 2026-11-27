@@ -1,9 +1,6 @@
 
 package net.furtitwo.createstuffadditions.entity;
 
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
-
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.BlockHitResult;
@@ -24,9 +21,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.furtitwo.createstuffadditions.logic.gadget.FlameProjectile;
 import net.furtitwo.createstuffadditions.init.CreateSaModEntities;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
-@OnlyIn(value = Dist.CLIENT, _interface = ItemSupplier.class)
 public class FlamethrowerPrEntity extends AbstractArrow implements ItemSupplier {
 	public static final ItemStack PROJECTILE_ITEM = new ItemStack(Blocks.AIR);
 	private int knockback = 0;
@@ -44,7 +40,6 @@ public class FlamethrowerPrEntity extends AbstractArrow implements ItemSupplier 
 	}
 
 	@Override
-	@OnlyIn(Dist.CLIENT)
 	public ItemStack getItem() {
 		return PROJECTILE_ITEM;
 	}

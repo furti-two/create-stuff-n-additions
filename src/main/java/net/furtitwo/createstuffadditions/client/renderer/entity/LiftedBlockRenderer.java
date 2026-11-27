@@ -2,9 +2,6 @@ package net.furtitwo.createstuffadditions.client.renderer.entity;
 
 import org.jetbrains.annotations.NotNull;
 
-import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
 
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,7 +38,6 @@ public class LiftedBlockRenderer extends HumanoidMobRenderer<LiftedBlockEntity, 
 		this.addLayer(new BlocksLayer<>(this));
 	}
 
-	@OnlyIn(Dist.CLIENT)
 	public static class BlocksLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
 		private static Vec3 smoothed = Vec3.ZERO;
 
@@ -94,6 +90,7 @@ public class LiftedBlockRenderer extends HumanoidMobRenderer<LiftedBlockEntity, 
 			renderer.render(blockEntity, 0.0F, pose, source, packedLight, OverlayTexture.NO_OVERLAY);
 		}
 
+		// PORT: NeoForge tesselateBlock(..., ModelData, RenderType) overload -> vanilla signature (Indigo/FRAPI handles FabricBakedModel).
 		private void renderBlockModel(LiftedBlockEntity liftedBlock, BlockState blockState, BlockPos blockPos, PoseStack pose, MultiBufferSource source, int packedLight) {
 			if (blockState.getRenderShape() != RenderShape.MODEL)
 				return;
@@ -101,7 +98,7 @@ public class LiftedBlockRenderer extends HumanoidMobRenderer<LiftedBlockEntity, 
 			if (minecraft.level == null)
 				return;
 			minecraft.getBlockRenderer().getModelRenderer().tesselateBlock(minecraft.level, minecraft.getBlockRenderer().getBlockModel(blockState), blockState, blockPos, pose, source.getBuffer(net.minecraft.client.renderer.RenderType.cutout()),
-					false, minecraft.level.random, blockState.getSeed(liftedBlock.getStartPos()), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+					false, minecraft.level.random, blockState.getSeed(liftedBlock.getStartPos()), OverlayTexture.NO_OVERLAY);
 		}
 	}
 

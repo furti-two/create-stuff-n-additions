@@ -1,8 +1,8 @@
 
 package net.furtitwo.createstuffadditions.item;
 
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.UseAnim;
@@ -26,7 +26,7 @@ public class HeapOfExperienceItem extends Item {
 	}
 
 	@Override
-	@OnlyIn(Dist.CLIENT)
+	@Environment(EnvType.CLIENT)
 	public boolean isFoil(ItemStack itemstack) {
 		return true;
 	}

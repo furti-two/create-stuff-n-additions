@@ -1,11 +1,5 @@
 package net.furtitwo.createstuffadditions.world.inventory;
 
-import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.capabilities.Capabilities;
-
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.inventory.Slot;
@@ -13,14 +7,18 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.Container;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.network.FriendlyByteBuf;
 
 import net.furtitwo.createstuffadditions.init.CreateSaModMenus;
 import net.furtitwo.createstuffadditions.entity.VaultModuleEntity;
+import net.furtitwo.createstuffadditions.entity.ModuleInventoryHolder;
 import net.furtitwo.createstuffadditions.entity.MagnetModuleEntity;
 import net.furtitwo.createstuffadditions.entity.FanModuleEntity;
 import net.furtitwo.createstuffadditions.entity.DrillModuleEntity;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
 import java.util.Map;
@@ -31,33 +29,29 @@ public class BrassDroneGUIMenu extends AbstractContainerMenu implements Supplier
 	public final Level world;
 	public final Player entity;
 	public int entityId;
-	private IItemHandler internal;
+	private Container internal;
 	private final Map<Integer, Slot> customSlots = new HashMap<>();
 	private Entity boundEntity = null;
 	private boolean bound = false;
 
-	public BrassDroneGUIMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
+	/** Fabric {@code ExtendedScreenHandlerType} factory signature (was the NeoForge {@code IContainerFactory} with a FriendlyByteBuf). */
+	public BrassDroneGUIMenu(int id, Inventory inv, @Nullable ModuleMenuData extraData) {
 		super(CreateSaModMenus.BRASS_DRONE_GUI.get(), id);
 		this.entity = inv.player;
 		this.world = inv.player.level();
-		this.internal = new ItemStackHandler(3);
+		this.internal = new SimpleContainer(3);
 		if (extraData != null) {
-			// The module entities write: player BlockPos, a hand byte, then the entity id (see *ModuleEntity.mobInteract)
-			extraData.readBlockPos();
-			extraData.readByte();
-			this.entityId = extraData.readVarInt();
+			// The module entities send: player BlockPos, no hand, then the entity id (see *ModuleEntity.mobInteract)
+			this.entityId = extraData.entityId();
 			this.boundEntity = this.world.getEntity(this.entityId);
-			if (this.boundEntity != null) {
-				IItemHandler cap = this.boundEntity.getCapability(Capabilities.ItemHandler.ENTITY);
-				if (cap != null) {
-					this.internal = cap;
-					this.bound = true;
-				}
+			if (this.boundEntity instanceof ModuleInventoryHolder holder) {
+				this.internal = holder.getCombinedInventory();
+				this.bound = true;
 			}
 		}
-		this.customSlots.put(0, this.addSlot(new SlotItemHandler(internal, 0, 62, 18)));
-		this.customSlots.put(1, this.addSlot(new SlotItemHandler(internal, 1, 80, 18)));
-		this.customSlots.put(2, this.addSlot(new SlotItemHandler(internal, 2, 98, 18)));
+		this.customSlots.put(0, this.addSlot(new Slot(internal, 0, 62, 18)));
+		this.customSlots.put(1, this.addSlot(new Slot(internal, 1, 80, 18)));
+		this.customSlots.put(2, this.addSlot(new Slot(internal, 2, 98, 18)));
 		// Player inventory
 		for (int row = 0; row < 3; ++row) {
 			for (int column = 0; column < 9; ++column) {
@@ -113,18 +107,14 @@ public class BrassDroneGUIMenu extends AbstractContainerMenu implements Supplier
 		super.removed(player);
 		if (!bound && player instanceof ServerPlayer serverPlayer) {
 			if (!serverPlayer.isAlive() || serverPlayer.hasDisconnected()) {
-				for (int i = 0; i < internal.getSlots(); ++i) {
-					player.drop(internal.getStackInSlot(i), false);
-					if (internal instanceof IItemHandlerModifiable modifiable) {
-						modifiable.setStackInSlot(i, ItemStack.EMPTY);
-					}
+				for (int i = 0; i < internal.getContainerSize(); ++i) {
+					player.drop(internal.getItem(i), false);
+					internal.setItem(i, ItemStack.EMPTY);
 				}
 			} else {
-				for (int i = 0; i < internal.getSlots(); ++i) {
-					player.getInventory().placeItemBackInInventory(internal.getStackInSlot(i));
-					if (internal instanceof IItemHandlerModifiable modifiable) {
-						modifiable.setStackInSlot(i, ItemStack.EMPTY);
-					}
+				for (int i = 0; i < internal.getContainerSize(); ++i) {
+					player.getInventory().placeItemBackInInventory(internal.getItem(i));
+					internal.setItem(i, ItemStack.EMPTY);
 				}
 			}
 		}

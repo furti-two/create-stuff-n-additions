@@ -10,11 +10,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
+import net.furtitwo.createstuffadditions.util.PersistentData;
 import net.furtitwo.createstuffadditions.init.CreateSaModBlocks;
 import net.furtitwo.createstuffadditions.init.CreateSaModEntities;
 import net.furtitwo.createstuffadditions.init.CreateSaModItems;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Brass cube: the placeable block turns into a pushable entity that takes 3 hits to break
@@ -36,7 +37,7 @@ public final class BrassCubeBehaviour {
 	}
 
 	public static void onSpawn(Entity cube) {
-		cube.getPersistentData().putDouble(HEALTH, 3);
+		PersistentData.of(cube).putDouble(HEALTH, 3);
 	}
 
 	public static void onDeath(Entity cube) {
@@ -47,7 +48,7 @@ public final class BrassCubeBehaviour {
 		if (source == null)
 			return;
 		boolean holdsPicker = DroneCommon.mainHand(source).getItem() == CreateSaModItems.BLOCK_PICKER.get();
-		CompoundTag data = cube.getPersistentData();
+		CompoundTag data = PersistentData.of(cube);
 		if (DroneCommon.isCreative(source)) {
 			if (!holdsPicker)
 				DroneCommon.discardOnServer(cube);
@@ -68,7 +69,7 @@ public final class BrassCubeBehaviour {
 		cube.yBodyRotO = 0;
 		cube.yHeadRotO = 0;
 
-		CompoundTag data = cube.getPersistentData();
+		CompoundTag data = PersistentData.of(cube);
 		if (cube.getDisplayName().getString().equals("ball")) {
 			data.putBoolean(BALL, true);
 			if (!cube.onGround())

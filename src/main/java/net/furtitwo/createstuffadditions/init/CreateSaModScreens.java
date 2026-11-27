@@ -1,14 +1,9 @@
-
-/*
- *	MCreator note: This file will be REGENERATED on each build.
- */
 package net.furtitwo.createstuffadditions.init;
 
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.api.distmarker.Dist;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.Minecraft;
@@ -19,15 +14,16 @@ import net.furtitwo.createstuffadditions.client.gui.BrassDroneGUIScreen;
 
 import java.util.HashMap;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Environment(EnvType.CLIENT)
 public class CreateSaModScreens {
-	@SubscribeEvent
-	public static void clientLoad(RegisterMenuScreensEvent event) {
-		event.register(CreateSaModMenus.BRASS_DRONE_GUI.get(), BrassDroneGUIScreen::new);
-		event.register(CreateSaModMenus.VAULT_MODULE_GUI.get(), VaultModuleGUIScreen::new);
+	/** PORT: RegisterMenuScreensEvent -> MenuScreens.register (made accessible by Fabric API's transitive access widener). */
+	public static void clientLoad() {
+		MenuScreens.register(CreateSaModMenus.BRASS_DRONE_GUI.get(), BrassDroneGUIScreen::new);
+		MenuScreens.register(CreateSaModMenus.VAULT_MODULE_GUI.get(), VaultModuleGUIScreen::new);
 	}
 
-	static void handleTextBoxMessage(GuiSyncMessage message) {
+	/** Called client side by CreateSaModMenus.GuiSyncMessage.handleData (receiver registered by CreateSaClientNetworking). */
+	public static void handleTextBoxMessage(GuiSyncMessage message) {
 		String editbox = message.editbox();
 		String value = message.value();
 		Screen currentScreen = Minecraft.getInstance().screen;

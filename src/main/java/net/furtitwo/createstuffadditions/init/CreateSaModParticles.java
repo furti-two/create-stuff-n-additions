@@ -1,22 +1,17 @@
-
-/*
- *    MCreator note: This file will be REGENERATED on each build.
- */
 package net.furtitwo.createstuffadditions.init;
 
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.api.distmarker.Dist;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 
 import net.furtitwo.createstuffadditions.client.particle.WaterCloudParticle;
 import net.furtitwo.createstuffadditions.client.particle.SteamCloudParticle;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+/** PORT: RegisterParticleProvidersEvent.registerSpriteSet -> ParticleFactoryRegistry, called from the ClientModInitializer. */
+@Environment(EnvType.CLIENT)
 public class CreateSaModParticles {
-	@SubscribeEvent
-	public static void registerParticles(RegisterParticleProvidersEvent event) {
-		event.registerSpriteSet(CreateSaModParticleTypes.WATER_CLOUD.get(), WaterCloudParticle::provider);
-		event.registerSpriteSet(CreateSaModParticleTypes.STEAM_CLOUD.get(), SteamCloudParticle::provider);
+	public static void registerParticles() {
+		ParticleFactoryRegistry.getInstance().register(CreateSaModParticleTypes.WATER_CLOUD.get(), WaterCloudParticle::provider);
+		ParticleFactoryRegistry.getInstance().register(CreateSaModParticleTypes.STEAM_CLOUD.get(), SteamCloudParticle::provider);
 	}
 }

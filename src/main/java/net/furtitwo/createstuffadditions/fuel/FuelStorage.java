@@ -1,16 +1,13 @@
 package net.furtitwo.createstuffadditions.fuel;
 
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.LevelAccessor;
 
+import net.furtitwo.createstuffadditions.init.ModCapabilities;
+import net.furtitwo.createstuffadditions.item.CustomFluidHandlerItemStack;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables;
 
 import org.jetbrains.annotations.Nullable;
@@ -18,6 +15,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Single entry point to read and change the fluids stored in a fuelable item, in the spirit of Create's {@code BacktankUtil}.
  * Amounts are in mB. "Display units" (what tooltips show and what the config calls capacity) are mB / 10.
+ * <p>
+ * PORT: the NeoForge fluid capability is replaced by {@link CustomFluidHandlerItemStack} (mod-internal, mB, in place)
+ * obtained from {@link #handler}; other mods reach the same tanks through {@code FluidStorage.ITEM} (droplets),
+ * see {@code ModCapabilities}. mB/droplet conversion lives in {@link FluidAmount}.
  */
 public final class FuelStorage {
 	public static final int MB_PER_UNIT = 10;
@@ -29,12 +30,12 @@ public final class FuelStorage {
 	}
 
 	@Nullable
-	public static IFluidHandlerItem handler(ItemStack stack) {
-		return stack.isEmpty() ? null : stack.getCapability(Capabilities.FluidHandler.ITEM);
+	public static CustomFluidHandlerItemStack handler(ItemStack stack) {
+		return ModCapabilities.handler(stack);
 	}
 
 	public static int amount(ItemStack stack, int tank) {
-		IFluidHandlerItem handler = handler(stack);
+		CustomFluidHandlerItemStack handler = handler(stack);
 		return handler == null || tank >= handler.getTanks() ? 0 : handler.getFluidInTank(tank).getAmount();
 	}
 
@@ -45,7 +46,7 @@ public final class FuelStorage {
 
 	/** True when every tank the type needs holds some fluid (steam needs both lava and water). */
 	public static boolean hasFuel(ItemStack stack, FuelType type) {
-		IFluidHandlerItem handler = handler(stack);
+		CustomFluidHandlerItemStack handler = handler(stack);
 		if (handler == null)
 			return false;
 		for (int i = 0; i < type.tankCount(); i++)
@@ -66,23 +67,23 @@ public final class FuelStorage {
 
 	/** Drains {@code mbPerTank} from every tank the type uses. */
 	public static void consume(ItemStack stack, FuelType type, int mbPerTank) {
-		IFluidHandlerItem handler = handler(stack);
+		CustomFluidHandlerItemStack handler = handler(stack);
 		if (handler == null)
 			return;
 		for (int i = 0; i < type.tankCount(); i++)
-			handler.drain(new FluidStack(type.tank(i).fluid, mbPerTank), IFluidHandler.FluidAction.EXECUTE);
+			handler.drain(new FluidAmount(type.tank(i).fluid, mbPerTank), false);
 	}
 
 	/** Fills the tank matching {@code resource}; returns the amount accepted in mB. */
 	public static int fill(ItemStack stack, FuelType.Resource resource, int mb, boolean simulate) {
-		IFluidHandlerItem handler = handler(stack);
+		CustomFluidHandlerItemStack handler = handler(stack);
 		if (handler == null || mb <= 0)
 			return 0;
-		return handler.fill(new FluidStack(resource.fluid, mb), simulate ? IFluidHandler.FluidAction.SIMULATE : IFluidHandler.FluidAction.EXECUTE);
+		return handler.fill(new FluidAmount(resource.fluid, mb), simulate);
 	}
 
 	public static int space(ItemStack stack, FuelType type, FuelType.Resource resource) {
-		IFluidHandlerItem handler = handler(stack);
+		CustomFluidHandlerItemStack handler = handler(stack);
 		int index = type.indexOf(resource);
 		if (handler == null || index < 0)
 			return 0;

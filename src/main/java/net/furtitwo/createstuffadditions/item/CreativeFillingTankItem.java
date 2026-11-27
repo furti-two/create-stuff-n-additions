@@ -1,9 +1,6 @@
 
 package net.furtitwo.createstuffadditions.item;
 
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
-
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.Rarity;
@@ -38,8 +35,9 @@ public class CreativeFillingTankItem extends Item {
 		return 14837202;
 	}
 
+	// PORT: @OnlyIn(Dist.CLIENT) removed (Fabric does not strip methods). Tooltips are only built on the client;
+	// Screen is resolved lazily by the JVM, so the dedicated server never loads it as long as this is not called there.
 	@Override
-	@OnlyIn(Dist.CLIENT)
 	public void appendHoverText(ItemStack itemstack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
 		super.appendHoverText(itemstack, context, list, flag);
 		if (Screen.hasShiftDown()) {

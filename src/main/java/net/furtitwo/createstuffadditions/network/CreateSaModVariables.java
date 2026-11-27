@@ -1,14 +1,10 @@
 package net.furtitwo.createstuffadditions.network;
 
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -18,48 +14,50 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.HolderLookup;
 
 import net.furtitwo.createstuffadditions.CreateSaMod;
+import net.furtitwo.createstuffadditions.util.PersistentData;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
 public class CreateSaModVariables {
-	public static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, CreateSaMod.MODID);
+	// PORT: the NeoForge ATTACHMENT_TYPES DeferredRegister was empty and is removed. Entity persistent data
+	// (NeoForge getPersistentData) now lives in util.PersistentData (Fabric Data Attachment API).
 	public static double db_y = 0;
 	public static double db_z = 0;
 	public static double db_x = 0;
 
-	@SubscribeEvent
-	public static void init(FMLCommonSetupEvent event) {
-		CreateSaMod.addNetworkMessage(SavedDataSyncMessage.TYPE, SavedDataSyncMessage.STREAM_CODEC, SavedDataSyncMessage::handleData);
+	/**
+	 * PORT: replaces the FMLCommonSetupEvent message registration and the @EventBusSubscriber handlers.
+	 * Call once from the common entrypoint (onInitialize).
+	 */
+	public static void init() {
+		PersistentData.init();
+		// S2C only: the server pushes the saved data to clients. The client receiver is registered by
+		// network.client.SavedDataSyncClient.init() from the client entrypoint.
+		PayloadTypeRegistry.playS2C().register(SavedDataSyncMessage.TYPE, SavedDataSyncMessage.STREAM_CODEC);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> EventBusVariableHandlers.onPlayerLoggedIn(handler.getPlayer()));
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> EventBusVariableHandlers.onPlayerChangedDimension(player));
 	}
 
-	@EventBusSubscriber
 	public static class EventBusVariableHandlers {
-		@SubscribeEvent
-		public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-			if (event.getEntity() instanceof ServerPlayer player) {
-				SavedData mapdata = MapVariables.get(event.getEntity().level());
-				SavedData worlddata = WorldVariables.get(event.getEntity().level());
-				if (mapdata != null)
-					PacketDistributor.sendToPlayer(player, new SavedDataSyncMessage(0, mapdata));
-				if (worlddata != null)
-					PacketDistributor.sendToPlayer(player, new SavedDataSyncMessage(1, worlddata));
-			}
+		/** PlayerEvent.PlayerLoggedInEvent -> ServerPlayConnectionEvents.JOIN. */
+		public static void onPlayerLoggedIn(ServerPlayer player) {
+			SavedData mapdata = MapVariables.get(player.level());
+			SavedData worlddata = WorldVariables.get(player.level());
+			if (mapdata != null)
+				ServerPlayNetworking.send(player, new SavedDataSyncMessage(0, mapdata));
+			if (worlddata != null)
+				ServerPlayNetworking.send(player, new SavedDataSyncMessage(1, worlddata));
 		}
 
-		@SubscribeEvent
-		public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-			if (event.getEntity() instanceof ServerPlayer player) {
-				SavedData worlddata = WorldVariables.get(event.getEntity().level());
-				if (worlddata != null)
-					PacketDistributor.sendToPlayer(player, new SavedDataSyncMessage(1, worlddata));
-			}
+		/** PlayerEvent.PlayerChangedDimensionEvent -> ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD. */
+		public static void onPlayerChangedDimension(ServerPlayer player) {
+			SavedData worlddata = WorldVariables.get(player.level());
+			if (worlddata != null)
+				ServerPlayNetworking.send(player, new SavedDataSyncMessage(1, worlddata));
 		}
 	}
 
@@ -82,15 +80,18 @@ public class CreateSaModVariables {
 
 		public void syncData(LevelAccessor world) {
 			this.setDirty();
-			if (world instanceof ServerLevel level)
-				PacketDistributor.sendToPlayersInDimension(level, new SavedDataSyncMessage(1, this));
+			if (world instanceof ServerLevel level) {
+				SavedDataSyncMessage message = new SavedDataSyncMessage(1, this);
+				for (ServerPlayer player : PlayerLookup.world(level))
+					ServerPlayNetworking.send(player, message);
+			}
 		}
 
 		static WorldVariables clientSide = new WorldVariables();
 
 		public static WorldVariables get(LevelAccessor world) {
 			if (world instanceof ServerLevel level) {
-				return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(WorldVariables::new, WorldVariables::load), DATA_NAME);
+				return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(WorldVariables::new, WorldVariables::load, null), DATA_NAME); // PORT: null DataFixTypes is handled by Fabric API (PersistentStateManagerMixin)
 			} else {
 				return clientSide;
 			}
@@ -191,21 +192,25 @@ public class CreateSaModVariables {
 
 		public void syncData(LevelAccessor world) {
 			this.setDirty();
-			if (world instanceof Level && !world.isClientSide())
-				PacketDistributor.sendToAllPlayers(new SavedDataSyncMessage(0, this));
+			if (world instanceof Level level && !world.isClientSide() && level.getServer() != null) {
+				SavedDataSyncMessage message = new SavedDataSyncMessage(0, this);
+				for (ServerPlayer player : PlayerLookup.all(level.getServer()))
+					ServerPlayNetworking.send(player, message);
+			}
 		}
 
 		static MapVariables clientSide = new MapVariables();
 
 		public static MapVariables get(LevelAccessor world) {
 			if (world instanceof ServerLevelAccessor serverLevelAcc) {
-				return serverLevelAcc.getLevel().getServer().getLevel(Level.OVERWORLD).getDataStorage().computeIfAbsent(new SavedData.Factory<>(MapVariables::new, MapVariables::load), DATA_NAME);
+				return serverLevelAcc.getLevel().getServer().getLevel(Level.OVERWORLD).getDataStorage().computeIfAbsent(new SavedData.Factory<>(MapVariables::new, MapVariables::load, null), DATA_NAME); // PORT: null DataFixTypes is handled by Fabric API (PersistentStateManagerMixin)
 			} else {
 				return clientSide;
 			}
 		}
 	}
 
+	/** Saved data sync, S2C only (server -> client). */
 	public record SavedDataSyncMessage(int dataType, SavedData data) implements CustomPacketPayload {
 		public static final Type<SavedDataSyncMessage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CreateSaMod.MODID, "saved_data_sync"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, SavedDataSyncMessage> STREAM_CODEC = StreamCodec.of((RegistryFriendlyByteBuf buffer, SavedDataSyncMessage message) -> {
@@ -231,18 +236,17 @@ public class CreateSaModVariables {
 			return TYPE;
 		}
 
-		public static void handleData(final SavedDataSyncMessage message, final IPayloadContext context) {
-			if (context.flow() == PacketFlow.CLIENTBOUND && message.data != null) {
-				context.enqueueWork(() -> {
-					if (message.dataType == 0)
-						MapVariables.clientSide.read(message.data.save(new CompoundTag(), context.player().registryAccess()), context.player().registryAccess());
-					else
-						WorldVariables.clientSide.read(message.data.save(new CompoundTag(), context.player().registryAccess()), context.player().registryAccess());
-				}).exceptionally(e -> {
-					context.connection().disconnect(Component.literal(e.getMessage()));
-					return null;
-				});
-			}
+		/**
+		 * Client side of the sync: copies the received data into the client copies. Called by the client receiver
+		 * (Fabric API 0.116 on 1.21.1 runs it on the render thread, so no enqueueWork is needed). Free of client-only classes.
+		 */
+		public static void applyClientSide(final SavedDataSyncMessage message, final HolderLookup.Provider registries) {
+			if (message.data == null)
+				return;
+			if (message.dataType == 0)
+				MapVariables.clientSide.read(message.data.save(new CompoundTag(), registries), registries);
+			else
+				WorldVariables.clientSide.read(message.data.save(new CompoundTag(), registries), registries);
 		}
 	}
 }

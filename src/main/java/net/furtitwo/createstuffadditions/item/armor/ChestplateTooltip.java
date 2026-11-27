@@ -1,5 +1,6 @@
 package net.furtitwo.createstuffadditions.item.armor;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +21,9 @@ final class ChestplateTooltip {
 	private ChestplateTooltip() {
 	}
 
-	static void append(FuelableChestplateItem item, ItemStack stack, @Nullable Level level, List<Component> list) {
+	static void append(FuelableChestplateItem item, ItemStack stack, List<Component> list) {
+		// PORT: NeoForge passed TooltipContext.level(); on Fabric we read the client level (null on the title screen)
+		@Nullable Level level = Minecraft.getInstance().level;
 		boolean shift = Screen.hasShiftDown();
 		boolean ctrl = item.hasControlSection() && !shift && Screen.hasControlDown();
 		list.add(highlight("item_desc.holdshift", shift));

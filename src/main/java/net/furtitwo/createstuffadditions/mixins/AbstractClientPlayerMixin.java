@@ -14,7 +14,7 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable; // PORT: javax.annotation (jsr305) is not on the Fabric compile classpath
 
 import java.util.List;
 import java.util.Arrays;

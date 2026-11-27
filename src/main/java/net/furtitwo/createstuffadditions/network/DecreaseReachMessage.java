@@ -1,16 +1,13 @@
 
 package net.furtitwo.createstuffadditions.network;
 
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -18,7 +15,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.furtitwo.createstuffadditions.logic.control.KeyActions;
 import net.furtitwo.createstuffadditions.CreateSaMod;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
+/** Key message, C2S only (client -> server). */
 public record DecreaseReachMessage(int eventType, int pressedms) implements CustomPacketPayload {
 	public static final Type<DecreaseReachMessage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(CreateSaMod.MODID, "key_decrease_reach"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, DecreaseReachMessage> STREAM_CODEC = StreamCodec.of((RegistryFriendlyByteBuf buffer, DecreaseReachMessage message) -> {
@@ -31,14 +28,12 @@ public record DecreaseReachMessage(int eventType, int pressedms) implements Cust
 		return TYPE;
 	}
 
-	public static void handleData(final DecreaseReachMessage message, final IPayloadContext context) {
-		if (context.flow() == PacketFlow.SERVERBOUND) {
-			context.enqueueWork(() -> {
-				pressAction(context.player(), message.eventType, message.pressedms);
-			}).exceptionally(e -> {
-				context.connection().disconnect(Component.literal(e.getMessage()));
-				return null;
-			});
+	/** Fabric API 0.116 (1.21.1): global receivers run on the server thread, so no enqueueWork is needed. */
+	public static void handleData(final DecreaseReachMessage message, final ServerPlayNetworking.Context context) {
+		try {
+			pressAction(context.player(), message.eventType, message.pressedms);
+		} catch (Exception e) {
+			context.responseSender().disconnect(Component.literal(String.valueOf(e.getMessage())));
 		}
 	}
 
@@ -56,8 +51,9 @@ public record DecreaseReachMessage(int eventType, int pressedms) implements Cust
 		}
 	}
 
-	@SubscribeEvent
-	public static void registerMessage(FMLCommonSetupEvent event) {
-		CreateSaMod.addNetworkMessage(DecreaseReachMessage.TYPE, DecreaseReachMessage.STREAM_CODEC, DecreaseReachMessage::handleData);
+	/** PORT: replaces the FMLCommonSetupEvent auto-registration. Call from the common entrypoint (onInitialize). */
+	public static void register() {
+		PayloadTypeRegistry.playC2S().register(TYPE, STREAM_CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(TYPE, DecreaseReachMessage::handleData);
 	}
 }

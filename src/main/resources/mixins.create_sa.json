@@ -3,10 +3,18 @@
   "package": "net.furtitwo.createstuffadditions.mixins",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "NetheriteFireImuneMixin"
+    "NetheriteFireImuneMixin",
+    "armor.PiglinAiMixin",
+    "armor.PlayerAttackMixin",
+    "fuel.PlayerTossMixin",
+    "fuel.ServerPlayerTossMixin",
+    "tools.LivingEntitySwingMixin",
+    "tools.PlayerSweepMixin"
   ],
   "client": [
-    "AbstractClientPlayerMixin"
+    "AbstractClientPlayerMixin",
+    "client.GuiGraphicsItemDecorationsMixin",
+    "client.PlayerRendererArmMixin"
   ],
   "injectors": {
     "defaultRequire": 1

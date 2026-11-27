@@ -1,9 +1,6 @@
 
 package net.furtitwo.createstuffadditions.item;
 
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
-
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.TooltipFlag;
@@ -32,8 +29,8 @@ public class DroneControllerItem extends Item {
 		return UseAnim.EAT;
 	}
 
+	// PORT: @OnlyIn(Dist.CLIENT) removed: only called client side (tooltips), Screen is resolved lazily on call.
 	@Override
-	@OnlyIn(Dist.CLIENT)
 	public void appendHoverText(ItemStack itemstack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
 		super.appendHoverText(itemstack, context, list, flag);
 		if (Screen.hasShiftDown()) {

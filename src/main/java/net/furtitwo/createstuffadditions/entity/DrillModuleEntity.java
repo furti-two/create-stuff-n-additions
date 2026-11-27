@@ -1,11 +1,8 @@
 
 package net.furtitwo.createstuffadditions.entity;
 
-import net.neoforged.neoforge.items.wrapper.EntityHandsInvWrapper;
-import net.neoforged.neoforge.items.wrapper.EntityArmorInvWrapper;
-import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
+import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+
 
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.Level;
@@ -25,27 +22,27 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.Container;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import net.furtitwo.createstuffadditions.world.inventory.BrassDroneGUIMenu;
+import net.furtitwo.createstuffadditions.world.inventory.ModuleMenuData;
+import net.furtitwo.createstuffadditions.world.inventory.EntityModuleContainer;
 import net.furtitwo.createstuffadditions.logic.drone.DrillModule;
 import net.furtitwo.createstuffadditions.logic.drone.DroneModule;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
-import io.netty.buffer.Unpooled;
 
-public class DrillModuleEntity extends PathfinderMob {
+public class DrillModuleEntity extends PathfinderMob implements ModuleInventoryHolder {
 	public DrillModuleEntity(EntityType<DrillModuleEntity> type, Level world) {
 		super(type, world);
 		xpReward = 0;
@@ -101,23 +98,20 @@ public class DrillModuleEntity extends PathfinderMob {
 		return retval;
 	}
 
-	private final ItemStackHandler inventory = new ItemStackHandler(3) {
-		@Override
-		public int getSlotLimit(int slot) {
-			return 64;
-		}
-	};
-	private final CombinedInvWrapper combined = new CombinedInvWrapper(inventory, new EntityHandsInvWrapper(this), new EntityArmorInvWrapper(this));
+	// PORT: NeoForge ItemStackHandler(3) + CombinedInvWrapper(hands, armor) -> vanilla Container with the same slot order.
+	private final EntityModuleContainer combined = new EntityModuleContainer(this, 3);
+	private final Container inventory = combined.getStorage();
 
-	public CombinedInvWrapper getCombinedInventory() {
+	@Override
+	public EntityModuleContainer getCombinedInventory() {
 		return combined;
 	}
 
 	@Override
 	protected void dropEquipment() {
 		super.dropEquipment();
-		for (int i = 0; i < inventory.getSlots(); ++i) {
-			ItemStack itemstack = inventory.getStackInSlot(i);
+		for (int i = 0; i < inventory.getContainerSize(); ++i) {
+			ItemStack itemstack = inventory.getItem(i);
 			if (!itemstack.isEmpty() && !EnchantmentHelper.has(itemstack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
 				this.spawnAtLocation(itemstack);
 			}
@@ -127,14 +121,14 @@ public class DrillModuleEntity extends PathfinderMob {
 	@Override
 	public void addAdditionalSaveData(CompoundTag compound) {
 		super.addAdditionalSaveData(compound);
-		compound.put("InventoryCustom", inventory.serializeNBT(this.registryAccess()));
+		compound.put("InventoryCustom", combined.saveStorage(this.registryAccess()));
 	}
 
 	@Override
 	public void readAdditionalSaveData(CompoundTag compound) {
 		super.readAdditionalSaveData(compound);
 		if (compound.get("InventoryCustom") instanceof CompoundTag inventoryTag)
-			inventory.deserializeNBT(this.registryAccess(), inventoryTag);
+			combined.loadStorage(this.registryAccess(), inventoryTag);
 	}
 
 	@Override
@@ -142,7 +136,9 @@ public class DrillModuleEntity extends PathfinderMob {
 		ItemStack itemstack = sourceentity.getItemInHand(hand);
 		InteractionResult retval = InteractionResult.sidedSuccess(this.level().isClientSide());
 		if (sourceentity instanceof ServerPlayer serverPlayer) {
-			serverPlayer.openMenu(new MenuProvider() {
+			// PORT: NeoForge openMenu(provider, buf -> pos, hand byte 0, entity id) -> Fabric ExtendedScreenHandlerFactory + ModuleMenuData.
+			final ModuleMenuData openData = ModuleMenuData.forEntity(sourceentity.blockPosition(), this.getId());
+			serverPlayer.openMenu(new ExtendedScreenHandlerFactory<ModuleMenuData>() {
 				@Override
 				public Component getDisplayName() {
 					return Component.literal("Drill Module");
@@ -150,16 +146,13 @@ public class DrillModuleEntity extends PathfinderMob {
 
 				@Override
 				public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-					FriendlyByteBuf packetBuffer = new FriendlyByteBuf(Unpooled.buffer());
-					packetBuffer.writeBlockPos(sourceentity.blockPosition());
-					packetBuffer.writeByte(0);
-					packetBuffer.writeVarInt(DrillModuleEntity.this.getId());
-					return new BrassDroneGUIMenu(id, inventory, packetBuffer);
+					return new BrassDroneGUIMenu(id, inventory, openData);
 				}
-			}, buf -> {
-				buf.writeBlockPos(sourceentity.blockPosition());
-				buf.writeByte(0);
-				buf.writeVarInt(this.getId());
+
+				@Override
+				public ModuleMenuData getScreenOpeningData(ServerPlayer player) {
+					return openData;
+				}
 			});
 		}
 		super.mobInteract(sourceentity, hand);
@@ -183,9 +176,6 @@ public class DrillModuleEntity extends PathfinderMob {
 
 	@Override
 	protected void pushEntities() {
-	}
-
-	public static void init(RegisterSpawnPlacementsEvent event) {
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {

@@ -1,34 +1,30 @@
-
-/*
- *    MCreator note: This file will be REGENERATED on each build.
- */
 package net.furtitwo.createstuffadditions.init;
 
-import net.furtitwo.createstuffadditions.client.model.*;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.api.distmarker.Dist;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD, value = {Dist.CLIENT})
+import net.furtitwo.createstuffadditions.client.model.*;
+
+/** PORT: EntityRenderersEvent.RegisterLayerDefinitions -> EntityModelLayerRegistry, called from the ClientModInitializer. */
+@Environment(EnvType.CLIENT)
 public class CreateSaModModels {
-	@SubscribeEvent
-	public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-		event.registerLayerDefinition(Modelnetherite_jetpack.LAYER_LOCATION, Modelnetherite_jetpack::createBodyLayer);
-		event.registerLayerDefinition(Modelbrass_drone.LAYER_LOCATION, Modelbrass_drone::createBodyLayer);
-		event.registerLayerDefinition(Modelfan_module.LAYER_LOCATION, Modelfan_module::createBodyLayer);
-		event.registerLayerDefinition(Modelbrass_cube.LAYER_LOCATION, Modelbrass_cube::createBodyLayer);
-		event.registerLayerDefinition(Modelandesite_exoskeleton.LAYER_LOCATION, Modelandesite_exoskeleton::createBodyLayer);
-		event.registerLayerDefinition(Modelcopper_jetpack.LAYER_LOCATION, Modelcopper_jetpack::createBodyLayer);
-		event.registerLayerDefinition(Modelbrass_emitter.LAYER_LOCATION, Modelbrass_emitter::createBodyLayer);
-		event.registerLayerDefinition(Modelbrass_jetpack.LAYER_LOCATION, Modelbrass_jetpack::createBodyLayer);
-		event.registerLayerDefinition(Modelnetherite_exoskeleton.LAYER_LOCATION, Modelnetherite_exoskeleton::createBodyLayer);
-		event.registerLayerDefinition(Modelbrass_exoskeleton.LAYER_LOCATION, Modelbrass_exoskeleton::createBodyLayer);
-		event.registerLayerDefinition(Modeldrill_module.LAYER_LOCATION, Modeldrill_module::createBodyLayer);
-		event.registerLayerDefinition(Modelvault_module.LAYER_LOCATION, Modelvault_module::createBodyLayer);
-		event.registerLayerDefinition(Modelbrass_rover.LAYER_LOCATION, Modelbrass_rover::createBodyLayer);
-		event.registerLayerDefinition(Modelmagnet_module.LAYER_LOCATION, Modelmagnet_module::createBodyLayer);
-		event.registerLayerDefinition(Modelandesite_jetpack.LAYER_LOCATION, Modelandesite_jetpack::createBodyLayer);
-		event.registerLayerDefinition(Modelcopper_exoskeleton.LAYER_LOCATION, Modelcopper_exoskeleton::createBodyLayer);
+	public static void registerLayerDefinitions() {
+		EntityModelLayerRegistry.registerModelLayer(Modelnetherite_jetpack.LAYER_LOCATION, Modelnetherite_jetpack::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelbrass_drone.LAYER_LOCATION, Modelbrass_drone::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelfan_module.LAYER_LOCATION, Modelfan_module::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelbrass_cube.LAYER_LOCATION, Modelbrass_cube::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelandesite_exoskeleton.LAYER_LOCATION, Modelandesite_exoskeleton::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelcopper_jetpack.LAYER_LOCATION, Modelcopper_jetpack::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelbrass_emitter.LAYER_LOCATION, Modelbrass_emitter::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelbrass_jetpack.LAYER_LOCATION, Modelbrass_jetpack::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelnetherite_exoskeleton.LAYER_LOCATION, Modelnetherite_exoskeleton::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelbrass_exoskeleton.LAYER_LOCATION, Modelbrass_exoskeleton::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modeldrill_module.LAYER_LOCATION, Modeldrill_module::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelvault_module.LAYER_LOCATION, Modelvault_module::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelbrass_rover.LAYER_LOCATION, Modelbrass_rover::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelmagnet_module.LAYER_LOCATION, Modelmagnet_module::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelandesite_jetpack.LAYER_LOCATION, Modelandesite_jetpack::createBodyLayer);
+		EntityModelLayerRegistry.registerModelLayer(Modelcopper_exoskeleton.LAYER_LOCATION, Modelcopper_exoskeleton::createBodyLayer);
 	}
 }

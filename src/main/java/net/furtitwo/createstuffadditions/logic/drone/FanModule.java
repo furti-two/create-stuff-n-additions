@@ -7,6 +7,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.InteractionHand;
 
+import net.furtitwo.createstuffadditions.util.PersistentData;
 import net.furtitwo.createstuffadditions.init.CreateSaModItems;
 import net.furtitwo.createstuffadditions.entity.BrassDroneEntity;
 
@@ -22,7 +23,7 @@ public final class FanModule extends DroneModule {
 	protected void onMountedTick(LevelAccessor world, Entity module, BrassDroneEntity drone) {
 		Controller controller = activeController(drone);
 		if (controller == null) {
-			module.getPersistentData().putBoolean("tagActive", false);
+			PersistentData.of(module).putBoolean("tagActive", false);
 			return;
 		}
 		// Projectiles are only deflected when the controller is in the main hand
@@ -41,6 +42,6 @@ public final class FanModule extends DroneModule {
 				target.setDeltaMovement(new Vec3(motion.x() + dx * 0.1, motion.y(), motion.z() + dz * 0.1));
 			}
 		}
-		module.getPersistentData().putBoolean("tagActive", true);
+		PersistentData.of(module).putBoolean("tagActive", true);
 	}
 }

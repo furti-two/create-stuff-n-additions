@@ -1,10 +1,10 @@
 package net.furtitwo.createstuffadditions.client;
 
 import net.furtitwo.createstuffadditions.compat.sable.SubLevels;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -36,22 +36,26 @@ import com.mojang.math.Axis;
  * Draws the Grapplin Whisk chain: for every entity holding a hooked, fuelled whisk, a line of chain items (two per block)
  * from just in front of its eyes to the hook position stored on the stack. Enchanted whisks show glinting chains.
  */
-@EventBusSubscriber(value = Dist.CLIENT)
+@Environment(EnvType.CLIENT)
 public final class GrapplinChainRenderer {
 	private static final ResourceKey<Enchantment> IMPACT = ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse("create_sa:impact"));
 
 	private GrapplinChainRenderer() {
 	}
 
-	@SubscribeEvent
-	public static void onRenderLevelStage(RenderLevelStageEvent event) {
-		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES)
+	/** PORT: RenderLevelStageEvent (Stage.AFTER_ENTITIES) -> WorldRenderEvents.AFTER_ENTITIES; its matrix stack is the one vanilla uses for entities. */
+	public static void register() {
+		WorldRenderEvents.AFTER_ENTITIES.register(GrapplinChainRenderer::onAfterEntities);
+	}
+
+	private static void onAfterEntities(WorldRenderContext event) {
+		if (event.matrixStack() == null)
 			return;
 		RenderSystem.depthMask(true);
 		RenderSystem.enableDepthTest();
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level != null)
-			renderChains(event, level, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+			renderChains(event, level, event.tickCounter().getGameTimeDeltaPartialTick(false));
 		RenderSystem.defaultBlendFunc();
 		RenderSystem.disableBlend();
 		RenderSystem.enableCull();
@@ -59,7 +63,7 @@ public final class GrapplinChainRenderer {
 		RenderSystem.depthMask(true);
 	}
 
-	private static void renderChains(RenderLevelStageEvent event, ClientLevel level, float partialTick) {
+	private static void renderChains(WorldRenderContext event, ClientLevel level, float partialTick) {
 		for (Entity entity : level.entitiesForRendering()) {
 			if (!(entity instanceof LivingEntity living))
 				continue;
@@ -76,7 +80,7 @@ public final class GrapplinChainRenderer {
 		return stack.getItem() == CreateSaModItems.GRAPPLIN_WHISK.get() && stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getBoolean("tagHooked") && FuelStorage.amount(stack, 0) > 0;
 	}
 
-	private static void renderChain(RenderLevelStageEvent event, ClientLevel level, LivingEntity holder, ItemStack whisk, float partialTick) {
+	private static void renderChain(WorldRenderContext event, ClientLevel level, LivingEntity holder, ItemStack whisk, float partialTick) {
 		Vec3 position = holder.getPosition(partialTick);
 		Vec3 view = holder.getViewVector(partialTick);
 		double startX = position.x() + view.x() * 1.25;
@@ -110,12 +114,12 @@ public final class GrapplinChainRenderer {
 		}
 	}
 
-	private static void renderItem(RenderLevelStageEvent event, ClientLevel level, ItemStack stack, double x, double y, double z, float yaw, float pitch) {
+	private static void renderItem(WorldRenderContext event, ClientLevel level, ItemStack stack, double x, double y, double z, float yaw, float pitch) {
 		Minecraft minecraft = Minecraft.getInstance();
 		MultiBufferSource.BufferSource bufferSource = minecraft.renderBuffers().bufferSource();
-		Vec3 camera = event.getCamera().getPosition();
+		Vec3 camera = event.camera().getPosition();
 		int packedLight = LevelRenderer.getLightColor(level, BlockPos.containing(x, y, z));
-		PoseStack poseStack = event.getPoseStack();
+		PoseStack poseStack = event.matrixStack();
 		poseStack.pushPose();
 		poseStack.translate(x - camera.x(), y - camera.y(), z - camera.z());
 		poseStack.mulPose(Axis.YN.rotationDegrees(yaw));

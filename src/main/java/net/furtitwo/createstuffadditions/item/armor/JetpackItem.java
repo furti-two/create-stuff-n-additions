@@ -14,6 +14,7 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -21,6 +22,7 @@ import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 import net.furtitwo.createstuffadditions.fuel.FuelType;
 import net.furtitwo.createstuffadditions.init.CreateSaModParticleTypes;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables.MapVariables;
+import net.furtitwo.createstuffadditions.util.PersistentData;
 import net.furtitwo.createstuffadditions.util.TooltipLines;
 
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +32,8 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * Jetpack chestplate. One flight model for every tier; tiers only change {@link Stats} and, when needed, override a hook.
- * Flight is toggled by the SPACE key, stored as {@code CsaFlying} in the player's persistent data on both sides.
+ * Flight is toggled by the SPACE key, stored as {@code CsaFlying} in the player's persistent data on both sides
+ * (PORT: {@link PersistentData}, the Fabric replacement of NeoForge getPersistentData).
  */
 public abstract class JetpackItem extends FuelableChestplateItem {
 	public static final String FLYING_KEY = "CsaFlying";
@@ -52,7 +55,7 @@ public abstract class JetpackItem extends FuelableChestplateItem {
 	}
 
 	public static boolean wantsToFly(Player player) {
-		return player.getPersistentData().getBoolean(FLYING_KEY);
+		return PersistentData.of(player).getBoolean(FLYING_KEY);
 	}
 
 	@Override
@@ -152,7 +155,7 @@ public abstract class JetpackItem extends FuelableChestplateItem {
 	private boolean ignoresHeightLimit(ItemStack stack, Level level, MapVariables vars) {
 		if (!vars.enableAboveCloudEnchant)
 			return false;
-		return level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(ABOVE_THE_CLOUDS).map(stack::getEnchantmentLevel).orElse(0) != 0;
+		return level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(ABOVE_THE_CLOUDS).map(enchantment -> EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack)).orElse(0) != 0;
 	}
 
 	/** True when a block lies at most {@code maxHeight} blocks below the player, in the world or on a Sable structure. */

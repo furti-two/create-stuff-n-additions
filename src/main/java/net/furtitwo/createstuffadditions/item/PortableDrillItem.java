@@ -1,16 +1,9 @@
 
 package net.furtitwo.createstuffadditions.item;
 
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
-import net.neoforged.neoforge.common.ItemAbility;
-import net.neoforged.neoforge.common.ItemAbilities;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
@@ -38,17 +31,19 @@ import net.minecraft.client.gui.screens.Screen;
 
 import net.furtitwo.createstuffadditions.logic.tool.PortableDrill;
 import net.furtitwo.createstuffadditions.util.TooltipLines;
+import net.furtitwo.createstuffadditions.util.TooltipContextLevel;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables;
-import net.furtitwo.createstuffadditions.client.renderer.item.PortableDrillItemRenderer;
-import net.furtitwo.createstuffadditions.init.CreateSaModItems;
+import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 
-import java.util.function.Consumer;
 import java.util.List;
 
-import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
-
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
-public class PortableDrillItem extends TieredItem {
+/**
+ * PORT: the custom item renderer ({@code initializeClient} + {@code SimpleCustomRenderer}) is registered client side with
+ * {@code BuiltinItemRendererRegistry} (see the client entrypoint), NeoForge's {@code IClientItemExtensions} does not exist.
+ * The swing cancel ({@code onEntitySwing}) goes through {@code LivingEntitySwingMixin}, the sword sweep (ItemAbility) through
+ * {@code PlayerSweepMixin}.
+ */
+public class PortableDrillItem extends TieredItem implements SwingAwareItem {
 	private static final Tier TOOL_TIER = new Tier() {
 		@Override
 		public int getUses() {
@@ -93,9 +88,14 @@ public class PortableDrillItem extends TieredItem {
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.8, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND).build()));
 	}
 
-	@SubscribeEvent
-	public static void handleToolDamage(ModifyDefaultComponentsEvent event) {
-		event.modify(CreateSaModItems.PORTABLE_DRILL.get(), builder -> builder.remove(DataComponents.MAX_DAMAGE));
+	/**
+	 * PORT: NeoForge {@code ModifyDefaultComponentsEvent} -> Fabric {@code DefaultItemComponentEvents.MODIFY}.
+	 * The tier has 0 uses, so the drill is unbreakable: drop the MAX_DAMAGE component TieredItem adds
+	 * (vanilla {@code DataComponentMap.Builder.set(type, null)} removes it; {@code remove} is NeoForge only).
+	 * Must be called from {@code onInitialize} (the event fires when the item registry freezes).
+	 */
+	public static void registerDefaultComponents() {
+		DefaultItemComponentEvents.MODIFY.register(context -> context.modify(item -> item instanceof PortableDrillItem, (builder, item) -> builder.set(DataComponents.MAX_DAMAGE, null)));
 	}
 
 	@Override
@@ -103,11 +103,10 @@ public class PortableDrillItem extends TieredItem {
 		return !blockstate.is(BlockTags.NEEDS_DIAMOND_TOOL);
 	}
 
-	@Override
-	public boolean canPerformAction(ItemStack stack, ItemAbility toolAction) {
-		return ItemAbilities.DEFAULT_AXE_ACTIONS.contains(toolAction) || ItemAbilities.DEFAULT_HOE_ACTIONS.contains(toolAction) || ItemAbilities.DEFAULT_SHOVEL_ACTIONS.contains(toolAction) || ItemAbilities.DEFAULT_PICKAXE_ACTIONS.contains(toolAction)
-				|| ItemAbilities.DEFAULT_SWORD_ACTIONS.contains(toolAction);
-	}
+	// PORT: NeoForge canPerformAction(DEFAULT_AXE/HOE/SHOVEL/PICKAXE/SWORD_ACTIONS) has no Fabric equivalent (no ItemAbility).
+	// Digging is already covered by getDestroySpeed/isCorrectToolForDrops below, the sword sweep by PlayerSweepMixin.
+	// PORT-TODO: other mods that asked NeoForge "can this item strip/till/flatten/dig?" (ItemAbility queries) no longer see
+	// the drill as an axe/hoe/shovel/pickaxe; the drill itself never stripped/tilled on use (no useOn), so vanilla behaviour is unchanged.
 
 	@Override
 	public float getDestroySpeed(ItemStack itemstack, BlockState blockstate) {
@@ -143,16 +142,12 @@ public class PortableDrillItem extends TieredItem {
 	}
 
 	@Override
-	@OnlyIn(Dist.CLIENT)
+	@Environment(EnvType.CLIENT)
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> list, TooltipFlag flag) {
-		Level world = context.level();
-		IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
-		int fuel = 0;
-		int water = 0;
-		if (handler != null) {
-			fuel = Math.round(handler.getFluidInTank(0).getAmount() * 0.1f);
-			water = Math.round(handler.getFluidInTank(1).getAmount() * 0.1f);
-		}
+		// PORT: TooltipContext.level() is a NeoForge addition.
+		Level world = TooltipContextLevel.of(context);
+		int fuel = Math.round(FuelStorage.amount(stack, 0) * 0.1f);
+		int water = Math.round(FuelStorage.amount(stack, 1) * 0.1f);
 		int max = world != null ? (int) Math.round(CreateSaModVariables.MapVariables.get(world).gadgetCapacity) : 1600;
 		if (Screen.hasShiftDown()) {
 			list.add(Component.translatable("item_desc.holdshift"));
@@ -168,15 +163,10 @@ public class PortableDrillItem extends TieredItem {
 		super.appendHoverText(stack, context, list, flag);
 	}
 
+	/** PORT: called by {@code LivingEntitySwingMixin} (NeoForge {@code IItemExtension.onEntitySwing}); true cancels the swing. */
 	@Override
 	public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
 		return true;
-	}
-
-	@Override
-	@OnlyIn(Dist.CLIENT)
-	public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-		consumer.accept(SimpleCustomRenderer.create(this, new PortableDrillItemRenderer()));
 	}
 
 	@Override

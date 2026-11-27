@@ -1,23 +1,24 @@
-
-/*
- *    MCreator note: This file will be REGENERATED on each build.
- */
 package net.furtitwo.createstuffadditions.init;
 
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.registries.Registries;
 
+import net.furtitwo.createstuffadditions.registry.ModRegistry;
+import net.furtitwo.createstuffadditions.registry.RegistryEntry;
 import net.furtitwo.createstuffadditions.CreateSaMod;
 
+/**
+ * Creative mode tab. NeoForge {@code CreativeModeTab.builder()} (no-arg, NeoForge-only) becomes {@link FabricItemGroup#builder()}.
+ * Registered eagerly when the class is loaded: call {@link #init()} from {@code onInitialize} after the items.
+ */
 public class CreateSaModTabs {
-	public static final DeferredRegister<CreativeModeTab> REGISTRY = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CreateSaMod.MODID);
-	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CREATE_STUFF_ADDITIONS_TAB = REGISTRY.register("create_stuff_additions_tab",
-			() -> CreativeModeTab.builder().title(Component.translatable("item_group.create_sa.create_stuff_additions_tab")).icon(() -> new ItemStack(CreateSaModItems.COPPER_MAGNET.get())).displayItems((parameters, tabData) -> {
+	public static final ModRegistry<CreativeModeTab> REGISTRY = ModRegistry.create(Registries.CREATIVE_MODE_TAB, CreateSaMod.MODID);
+	public static final RegistryEntry<CreativeModeTab, CreativeModeTab> CREATE_STUFF_ADDITIONS_TAB = REGISTRY.register("create_stuff_additions_tab",
+			() -> FabricItemGroup.builder().title(Component.translatable("item_group.create_sa.create_stuff_additions_tab")).icon(() -> new ItemStack(CreateSaModItems.COPPER_MAGNET.get())).displayItems((parameters, tabData) -> {
 				tabData.accept(CreateSaModItems.STEAM_ENGINE.get());
 				tabData.accept(CreateSaModItems.HEAT_ENGINE.get());
 				tabData.accept(CreateSaModItems.HYDRAULIC_ENGINE.get());
@@ -91,4 +92,8 @@ public class CreateSaModTabs {
 				tabData.accept(CreateSaModItems.NETHERITE_JETPACK_CHESTPLATE.get());
 				tabData.accept(CreateSaModItems.NETHERITE_EXOSKELETON_CHESTPLATE.get());
 			}).build());
+
+	/** Forces class loading (registration). */
+	public static void init() {
+	}
 }

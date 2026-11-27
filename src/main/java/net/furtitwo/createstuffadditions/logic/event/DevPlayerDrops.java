@@ -1,8 +1,6 @@
 package net.furtitwo.createstuffadditions.logic.event;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,7 +13,6 @@ import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 
 /** Easter egg: the mod's developers and friends drop a signature item when they die. */
-@EventBusSubscriber
 public final class DevPlayerDrops {
 	private DevPlayerDrops() {
 	}
@@ -35,9 +32,17 @@ public final class DevPlayerDrops {
 		};
 	}
 
-	@SubscribeEvent
-	public static void onEntityDeath(LivingDeathEvent event) {
-		LivingEntity entity = event.getEntity();
+	/** PORT: replaces @EventBusSubscriber. Call once from the common entrypoint (onInitialize). */
+	public static void register() {
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> onEntityDeath(entity));
+	}
+
+	/**
+	 * LivingDeathEvent -> ServerLivingEntityEvents.AFTER_DEATH (the original never cancelled the event).
+	 * Fires for players too (Fabric hooks ServerPlayer.die). It runs after the death drops instead of before,
+	 * which only changes the order of the item entities.
+	 */
+	public static void onEntityDeath(LivingEntity entity) {
 		if (!(entity instanceof Player) || !(entity.level() instanceof ServerLevel level))
 			return;
 		ItemLike drop = signatureDrop(entity.getDisplayName().getString());

@@ -1,7 +1,6 @@
 package net.furtitwo.createstuffadditions.logic.gadget;
 
 import net.furtitwo.createstuffadditions.compat.sable.SubLevels;
-import net.neoforged.neoforge.fluids.FluidStack;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -19,11 +18,11 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,7 +31,7 @@ import net.furtitwo.createstuffadditions.entity.BrassCubeREntity;
 import net.furtitwo.createstuffadditions.entity.LiftedBlockEntity;
 import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 import net.furtitwo.createstuffadditions.init.CreateSaModEntities;
-import net.furtitwo.createstuffadditions.item.CustomFluidHandlerItemStack;
+import net.furtitwo.createstuffadditions.fuel.FuelType;
 
 import java.util.Comparator;
 import java.util.List;
@@ -160,7 +159,8 @@ public final class BlockPicker {
 	private static void tickCooldown(ItemStack stack) {
 		double cooldown = tag(stack).getDouble(COOLDOWN);
 		if (cooldown >= 5) {
-			CustomFluidHandlerItemStack.drainTank(stack, new FluidStack(Fluids.WATER, DRAIN_MB), false);
+			// PORT: was CustomFluidHandlerItemStack.drainTank(stack, FluidStack(WATER, DRAIN_MB)); the picker's only tank is water.
+			FuelStorage.consume(stack, FuelType.HYDRAULIC, DRAIN_MB);
 			CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putDouble(COOLDOWN, 0));
 		} else {
 			CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putDouble(COOLDOWN, cooldown + 1));
@@ -192,7 +192,7 @@ public final class BlockPicker {
 	}
 
 	private static boolean hasGravityGun(Level level, ItemStack stack) {
-		return stack.getEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(GRAVITY_GUN)) != 0;
+		return EnchantmentHelper.getItemEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(GRAVITY_GUN), stack) != 0;
 	}
 
 	private static CompoundTag tag(ItemStack stack) {

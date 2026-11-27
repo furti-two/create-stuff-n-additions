@@ -16,6 +16,7 @@ import net.furtitwo.createstuffadditions.fuel.FuelType;
 import net.furtitwo.createstuffadditions.item.ShiftTooltip;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables.MapVariables;
 import net.furtitwo.createstuffadditions.logic.tank.TankFilling;
+import net.furtitwo.createstuffadditions.util.TooltipContextLevel;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -80,7 +81,8 @@ public class FluidTankItem extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-		int max = displayCapacity(context.level());
+		// PORT: NeoForge TooltipContext.level() -> TooltipContextLevel (client level)
+		int max = displayCapacity(TooltipContextLevel.of(context));
 		ShiftTooltip.append(list, l -> l.add(Component.literal(Component.translatable(resource.tooltipKey).getString() + " §8" + stored(stack) + "/" + max)),
 				"item_desc." + descRoot + ".desc", "item_desc." + descRoot + ".right_click", "item_desc.filling_tank.desc2");
 	}

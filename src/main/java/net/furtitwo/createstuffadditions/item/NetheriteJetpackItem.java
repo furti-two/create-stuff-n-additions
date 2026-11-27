@@ -42,12 +42,16 @@ public class NetheriteJetpackItem extends JetpackItem {
 		player.setDeltaMovement(v.x + look.x * boost, v.y, v.z + look.z * boost);
 	}
 
-	@Override
+	/**
+	 * Elytra flight in lava while fuelled.
+	 * PORT: was IItemExtension.canElytraFly (never called on Fabric); now called from the EntityElytraEvents.CUSTOM
+	 * callback registered in logic.armor.ArmorEvents.
+	 */
 	public boolean canElytraFly(ItemStack stack, LivingEntity entity) {
 		return entity.isInLava() && hasFuel(stack);
 	}
 
-	@Override
+	/** PORT: was IItemExtension.elytraFlightTick; called by ArmorEvents when EntityElytraEvents.CUSTOM ticks the flight. */
 	public boolean elytraFlightTick(ItemStack stack, LivingEntity entity, int flightTicks) {
 		if (!entity.level().isClientSide() && (flightTicks + 1) % 10 == 0)
 			entity.gameEvent(GameEvent.ELYTRA_GLIDE);

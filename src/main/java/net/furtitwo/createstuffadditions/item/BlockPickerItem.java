@@ -1,15 +1,11 @@
-
 package net.furtitwo.createstuffadditions.item;
 
 import net.furtitwo.createstuffadditions.fuel.FuelType;
 import net.furtitwo.createstuffadditions.fuel.FuelableItem;
 import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.context.UseOnContext;
@@ -36,19 +32,21 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 
 import net.furtitwo.createstuffadditions.util.TooltipLines;
+import net.furtitwo.createstuffadditions.util.TooltipContextLevel;
 import net.furtitwo.createstuffadditions.logic.gadget.BlockPicker;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables;
-import net.furtitwo.createstuffadditions.client.renderer.item.BlockPickerItemRenderer;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.List;
 
-import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import com.simibubi.create.foundation.item.CustomArmPoseItem;
 
-public class BlockPickerItem extends Item implements CustomArmPoseItem, FuelableItem {
+/**
+ * PORT: the custom item renderer ({@code initializeClient} + {@code SimpleCustomRenderer}) is registered client side with
+ * {@code BuiltinItemRendererRegistry} (see the client entrypoint), NeoForge's {@code IClientItemExtensions} does not exist.
+ */
+public class BlockPickerItem extends Item implements CustomArmPoseItem, FuelableItem, SwingAwareItem {
 	@Override
 	public FuelType getFuelType() {
 		return FuelType.HYDRAULIC;
@@ -70,14 +68,12 @@ public class BlockPickerItem extends Item implements CustomArmPoseItem, Fuelable
 		return true;
 	}
 
-	@OnlyIn(Dist.CLIENT)
+	@Environment(EnvType.CLIENT)
 	@Override
 	public int getBarWidth(ItemStack stack) {
 		Entity entity = Minecraft.getInstance().player != null ? Minecraft.getInstance().player : null;
-		IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
-		if (handler == null)
-			return 0;
-		int amount = Math.round(handler.getFluidInTank(0).getAmount() * 0.1f);
+		// FuelStorage.amount is 0 when the stack has no fluid storage (old "handler == null -> 0" case).
+		int amount = Math.round(FuelStorage.amount(stack, 0) * 0.1f);
 		float capacity = 1600f;
 		if (entity != null)
 			capacity = (float) Math.round(CreateSaModVariables.MapVariables.get(entity.level()).gadgetCapacity);
@@ -91,18 +87,15 @@ public class BlockPickerItem extends Item implements CustomArmPoseItem, Fuelable
 	}
 
 	@Override
-	@OnlyIn(Dist.CLIENT)
+	@Environment(EnvType.CLIENT)
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-		Level world = context.level();
-		IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
-		int water = 0;
-		if (handler != null) {
-			water = Math.round(handler.getFluidInTank(0).getAmount() * 0.1f);
-		}
+		// PORT: TooltipContext.level() is a NeoForge addition.
+		Level world = TooltipContextLevel.of(context);
+		int water = Math.round(FuelStorage.amount(stack, 0) * 0.1f);
 		int max = world != null ? (int) Math.round(CreateSaModVariables.MapVariables.get(world).gadgetCapacity) : 1600;
 		if (Screen.hasShiftDown()) {
-			list.add(Component.literal(Component.translatable("item_desc.holdshift").getString().replace("\u00A77", "\u00A7f")));
-			list.add(Component.literal(Component.translatable("item_desc.water").getString() + " \u00A78" + water + "/" + max));
+			list.add(Component.literal(Component.translatable("item_desc.holdshift").getString().replace("§7", "§f")));
+			list.add(Component.literal(Component.translatable("item_desc.water").getString() + " §8" + water + "/" + max));
 			list.add(Component.literal(" "));
 			list.addAll(TooltipLines.wrap(Component.translatable("item_desc.block_picker.desc").getString(), 0));
 			list.add(Component.literal(" "));
@@ -110,7 +103,7 @@ public class BlockPickerItem extends Item implements CustomArmPoseItem, Fuelable
 			list.addAll(TooltipLines.wrap(Component.translatable("item_desc.block_picker.desc2").getString(), 1));
 		} else {
 			list.add(Component.translatable("item_desc.holdshift"));
-			list.add(Component.literal(Component.translatable("item_desc.water").getString() + " \u00A78" + water + "/" + max));
+			list.add(Component.literal(Component.translatable("item_desc.water").getString() + " §8" + water + "/" + max));
 		}
 		super.appendHoverText(stack, context, list, flag);
 	}
@@ -143,11 +136,11 @@ public class BlockPickerItem extends Item implements CustomArmPoseItem, Fuelable
 		return InteractionResult.PASS;
 	}
 
+	/** PORT: called by {@code LivingEntitySwingMixin} (NeoForge {@code IItemExtension.onEntitySwing}); false keeps the swing. */
 	@Override
 	public boolean onEntitySwing(ItemStack itemstack, LivingEntity entity) {
-		boolean retval = super.onEntitySwing(itemstack, entity);
 		BlockPicker.onSwing(entity, itemstack);
-		return retval;
+		return false;
 	}
 
 	@Override
@@ -159,8 +152,12 @@ public class BlockPickerItem extends Item implements CustomArmPoseItem, Fuelable
 			BlockPicker.onHeldTick(world, entity, itemstack);
 	}
 
+	/**
+	 * PORT: NeoForge {@code shouldCauseReequipAnimation} -> {@code FabricItem.allowComponentsUpdateAnimation}. Fabric only
+	 * asks when the item stays the same and its components change (the case that matters here: the custom data changes every tick).
+	 */
 	@Override
-	public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+	public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
 		return false;
 	}
 
@@ -171,11 +168,5 @@ public class BlockPickerItem extends Item implements CustomArmPoseItem, Fuelable
 			return ArmPose.BOW_AND_ARROW;
 		}
 		return ArmPose.ITEM;
-	}
-
-	@Override
-	@OnlyIn(Dist.CLIENT)
-	public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-		consumer.accept(SimpleCustomRenderer.create(this, new BlockPickerItemRenderer()));
 	}
 }

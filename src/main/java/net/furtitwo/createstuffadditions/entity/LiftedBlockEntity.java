@@ -1,8 +1,6 @@
 package net.furtitwo.createstuffadditions.entity;
 
 import net.furtitwo.createstuffadditions.compat.sable.SubLevels;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-import net.neoforged.neoforge.common.NeoForgeMod;
 
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,7 +30,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -90,10 +88,10 @@ public class LiftedBlockEntity extends Mob {
 		return true;
 	}
 
-	@Override
-	public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
-		return false;
-	}
+	// PORT: NeoForge IEntityExtension.canDrownInFluidType(FluidType) -> false was removed (never called on Fabric).
+	// Replaced by the vanilla entity type tag minecraft:can_breathe_under_water
+	// (data/minecraft/tags/entity_type/can_breathe_under_water.json lists create_sa:lifted_block), which makes the final
+	// LivingEntity.canBreatheUnderwater() true and skips the air supply / drowning damage, as in the NeoForge build.
 
 	@Override
 	public boolean canCollideWith(Entity entity) {
@@ -201,9 +199,6 @@ public class LiftedBlockEntity extends Mob {
 		return data;
 	}
 
-	public static void init(RegisterSpawnPlacementsEvent event) {
-	}
-
 	public static AttributeSupplier.Builder createAttributes() {
 		AttributeSupplier.Builder builder = Monster.createMobAttributes();
 		builder = builder.add(Attributes.MOVEMENT_SPEED, 0);
@@ -212,7 +207,8 @@ public class LiftedBlockEntity extends Mob {
 		builder = builder.add(Attributes.ATTACK_DAMAGE, 0);
 		builder = builder.add(Attributes.FOLLOW_RANGE, 0);
 		builder = builder.add(Attributes.STEP_HEIGHT, 0.6);
-		builder = builder.add(NeoForgeMod.SWIM_SPEED, 0);
+		// PORT-TODO: NeoForgeMod.SWIM_SPEED = 0 dropped (no Fabric/vanilla swim speed attribute). The entity has no AI and a
+		// movement speed of 0, so it never swims by itself; vanilla WATER_MOVEMENT_EFFICIENCY is not an equivalent.
 		return builder;
 	}
 }

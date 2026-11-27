@@ -5,11 +5,8 @@ import net.furtitwo.createstuffadditions.fuel.FuelType;
 import net.furtitwo.createstuffadditions.fuel.FuelableItem;
 import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.TooltipFlag;
@@ -31,17 +28,19 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.Minecraft;
 
 import net.furtitwo.createstuffadditions.util.TooltipLines;
+import net.furtitwo.createstuffadditions.util.TooltipContextLevel;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables;
-import net.furtitwo.createstuffadditions.client.renderer.item.GrapplinWhiskItemRenderer;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Consumer;
 import java.util.List;
 
-import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import com.simibubi.create.foundation.item.CustomArmPoseItem;
 
+/**
+ * PORT: the custom item renderer ({@code initializeClient} + {@code SimpleCustomRenderer}) is registered client side with
+ * {@code BuiltinItemRendererRegistry} (see the client entrypoint), NeoForge's {@code IClientItemExtensions} does not exist.
+ */
 public class GrapplinWhiskItem extends Item implements CustomArmPoseItem, FuelableItem {
 	@Override
 	public FuelType getFuelType() {
@@ -69,14 +68,12 @@ public class GrapplinWhiskItem extends Item implements CustomArmPoseItem, Fuelab
 		return true;
 	}
 
-	@OnlyIn(Dist.CLIENT)
+	@Environment(EnvType.CLIENT)
 	@Override
 	public int getBarWidth(ItemStack stack) {
 		Entity entity = Minecraft.getInstance().player != null ? Minecraft.getInstance().player : null;
-		IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
-		if (handler == null)
-			return 0;
-		int amount = Math.round(handler.getFluidInTank(0).getAmount() * 0.1f);
+		// FuelStorage.amount is 0 when the stack has no fluid storage (old "handler == null -> 0" case).
+		int amount = Math.round(FuelStorage.amount(stack, 0) * 0.1f);
 		float capacity = 1600f;
 		if (entity != null)
 			capacity = (float) Math.round(CreateSaModVariables.MapVariables.get(entity.level()).gadgetCapacity);
@@ -90,14 +87,11 @@ public class GrapplinWhiskItem extends Item implements CustomArmPoseItem, Fuelab
 	}
 
 	@Override
-	@OnlyIn(Dist.CLIENT)
+	@Environment(EnvType.CLIENT)
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> list, TooltipFlag flag) {
-		Level world = context.level();
-		IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
-		int fuel = 0;
-		if (handler != null) {
-			fuel = Math.round(handler.getFluidInTank(0).getAmount() * 0.1f);
-		}
+		// PORT: TooltipContext.level() is a NeoForge addition.
+		Level world = TooltipContextLevel.of(context);
+		int fuel = Math.round(FuelStorage.amount(stack, 0) * 0.1f);
 		int max = world != null ? (int) Math.round(CreateSaModVariables.MapVariables.get(world).gadgetCapacity) : 1600;
 		if (Screen.hasShiftDown()) {
 			list.add(Component.literal(Component.translatable("item_desc.holdshift").getString().replace("\u00A77", "\u00A7f")));
@@ -145,8 +139,12 @@ public class GrapplinWhiskItem extends Item implements CustomArmPoseItem, Fuelab
 			GrapplinHook.release(itemstack);
 	}
 
+	/**
+	 * PORT: NeoForge {@code shouldCauseReequipAnimation} -> {@code FabricItem.allowComponentsUpdateAnimation}. Fabric only
+	 * asks when the item stays the same and its components change (hook state and fuel live in the custom data).
+	 */
 	@Override
-	public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+	public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
 		return false;
 	}
 
@@ -157,11 +155,5 @@ public class GrapplinWhiskItem extends Item implements CustomArmPoseItem, Fuelab
 			return ArmPose.BOW_AND_ARROW;
 		}
 		return ArmPose.ITEM;
-	}
-
-	@Override
-	@OnlyIn(Dist.CLIENT)
-	public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-		consumer.accept(SimpleCustomRenderer.create(this, new GrapplinWhiskItemRenderer()));
 	}
 }

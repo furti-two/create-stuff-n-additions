@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -119,7 +120,7 @@ public final class GrapplinHook {
 
 	/** Impact enchantment: hurts and bounces off entities next to the player, scaled by the player's speed. */
 	private static void impact(Level level, Player player, ItemStack stack) {
-		int impact = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(IMPACT).map(stack::getEnchantmentLevel).orElse(0);
+		int impact = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(IMPACT).map(holder -> EnchantmentHelper.getItemEnchantmentLevel(holder, stack)).orElse(0);
 		if (impact <= 0 || level.isClientSide())
 			return;
 		Vec3 v = player.getDeltaMovement();

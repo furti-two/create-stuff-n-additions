@@ -1,13 +1,6 @@
 
 package net.furtitwo.createstuffadditions.world.inventory;
 
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
-import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.capabilities.Capabilities;
-
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.Level;
@@ -18,11 +11,15 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.Container;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.core.BlockPos;
 
 import net.furtitwo.createstuffadditions.init.CreateSaModMenus;
+import net.furtitwo.createstuffadditions.entity.ModuleInventoryHolder;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
 import java.util.Map;
@@ -34,79 +31,74 @@ public class VaultModuleGUIMenu extends AbstractContainerMenu implements Supplie
 	public final Player entity;
 	public int x, y, z;
 	private ContainerLevelAccess access = ContainerLevelAccess.NULL;
-	private IItemHandler internal;
+	private Container internal;
 	private final Map<Integer, Slot> customSlots = new HashMap<>();
 	private boolean bound = false;
 	private Supplier<Boolean> boundItemMatcher = null;
 	private Entity boundEntity = null;
 	private BlockEntity boundBlockEntity = null;
 
-	public VaultModuleGUIMenu(int id, Inventory inv, FriendlyByteBuf extraData) {
+	/** Fabric {@code ExtendedScreenHandlerType} factory signature (was the NeoForge {@code IContainerFactory} with a FriendlyByteBuf). */
+	public VaultModuleGUIMenu(int id, Inventory inv, @Nullable ModuleMenuData extraData) {
 		super(CreateSaModMenus.VAULT_MODULE_GUI.get(), id);
 		this.entity = inv.player;
 		this.world = inv.player.level();
-		this.internal = new ItemStackHandler(9);
+		this.internal = new SimpleContainer(9);
 		BlockPos pos = null;
 		if (extraData != null) {
-			pos = extraData.readBlockPos();
+			pos = extraData.pos();
 			this.x = pos.getX();
 			this.y = pos.getY();
 			this.z = pos.getZ();
 			access = ContainerLevelAccess.create(world, pos);
 		}
 		if (pos != null) {
-			if (extraData.readableBytes() == 1) { // bound to item
-				byte hand = extraData.readByte();
+			if (extraData.boundToItem()) { // bound to item
+				int hand = extraData.hand();
 				ItemStack itemstack = hand == 0 ? this.entity.getMainHandItem() : this.entity.getOffhandItem();
 				this.boundItemMatcher = () -> itemstack == (hand == 0 ? this.entity.getMainHandItem() : this.entity.getOffhandItem());
-				IItemHandler cap = itemstack.getCapability(Capabilities.ItemHandler.ITEM);
-				if (cap != null) {
-					this.internal = cap;
+				// PORT-TODO: NeoForge read Capabilities.ItemHandler.ITEM of the held stack here. Fabric exposes items through
+				// ItemStorage.ITEM (a Storage<ItemVariant>, not a slot Container), so an item-bound menu stays unbound (temporary
+				// 9 slot container). Dead path in this mod: only VaultModuleEntity opens this menu, always bound to the entity.
+			} else if (extraData.boundToEntity()) { // bound to entity
+				boundEntity = world.getEntity(extraData.entityId());
+				if (boundEntity instanceof ModuleInventoryHolder holder) {
+					this.internal = holder.getCombinedInventory();
 					this.bound = true;
-				}
-			} else if (extraData.readableBytes() > 1) { // bound to entity
-				extraData.readByte(); // drop padding
-				boundEntity = world.getEntity(extraData.readVarInt());
-				if (boundEntity != null) {
-					IItemHandler cap = boundEntity.getCapability(Capabilities.ItemHandler.ENTITY);
-					if (cap != null) {
-						this.internal = cap;
-						this.bound = true;
-					}
 				}
 			} else { // might be bound to block
 				boundBlockEntity = this.world.getBlockEntity(pos);
 				if (boundBlockEntity instanceof BaseContainerBlockEntity baseContainerBlockEntity) {
-					this.internal = new InvWrapper(baseContainerBlockEntity);
+					this.internal = baseContainerBlockEntity;
 					this.bound = true;
 				}
 			}
 		}
-		this.customSlots.put(0, this.addSlot(new SlotItemHandler(internal, 0, 8, 18) {
+		this.customSlots.put(0, this.addSlot(new Slot(internal, 0, 8, 18) {
 			private final int slot = 0;
 		}));
-		this.customSlots.put(1, this.addSlot(new SlotItemHandler(internal, 1, 26, 18) {
+		this.customSlots.put(1, this.addSlot(new Slot(internal, 1, 26, 18) {
 			private final int slot = 1;
 		}));
-		this.customSlots.put(2, this.addSlot(new SlotItemHandler(internal, 2, 44, 18) {
+		this.customSlots.put(2, this.addSlot(new Slot(internal, 2, 44, 18) {
 			private final int slot = 2;
 		}));
-		this.customSlots.put(3, this.addSlot(new SlotItemHandler(internal, 3, 62, 18) {
+		this.customSlots.put(3, this.addSlot(new Slot(internal, 3, 62, 18) {
 			private final int slot = 3;
 		}));
-		this.customSlots.put(4, this.addSlot(new SlotItemHandler(internal, 4, 80, 18) {
+		this.customSlots.put(4, this.addSlot(new Slot(internal, 4, 80, 18) {
 			private final int slot = 4;
 		}));
-		this.customSlots.put(5, this.addSlot(new SlotItemHandler(internal, 5, 98, 18) {
+		this.customSlots.put(5, this.addSlot(new Slot(internal, 5, 98, 18) {
 			private final int slot = 5;
 		}));
-		this.customSlots.put(6, this.addSlot(new SlotItemHandler(internal, 6, 116, 18) {
+		this.customSlots.put(6, this.addSlot(new Slot(internal, 6, 116, 18) {
 			private final int slot = 6;
 		}));
-		this.customSlots.put(7, this.addSlot(new SlotItemHandler(internal, 7, 134, 18) {
+		this.customSlots.put(7, this.addSlot(new Slot(internal, 7, 134, 18) {
 			private final int slot = 7;
 		}));
-		this.customSlots.put(8, this.addSlot(new SlotItemHandler(internal, 8, 152, 18) {
+		this.customSlots.put(8, this.addSlot(new Slot(internal, 8, 152, 18) {
 			private final int slot = 8;
 		}));
 		for (int si = 0; si < 3; ++si)
@@ -225,16 +217,14 @@ public class VaultModuleGUIMenu extends AbstractContainerMenu implements Supplie
 		super.removed(playerIn);
 		if (!bound && playerIn instanceof ServerPlayer serverPlayer) {
 			if (!serverPlayer.isAlive() || serverPlayer.hasDisconnected()) {
-				for (int j = 0; j < internal.getSlots(); ++j) {
-					playerIn.drop(internal.getStackInSlot(j), false);
-					if (internal instanceof IItemHandlerModifiable ihm)
-						ihm.setStackInSlot(j, ItemStack.EMPTY);
+				for (int j = 0; j < internal.getContainerSize(); ++j) {
+					playerIn.drop(internal.getItem(j), false);
+					internal.setItem(j, ItemStack.EMPTY);
 				}
 			} else {
-				for (int i = 0; i < internal.getSlots(); ++i) {
-					playerIn.getInventory().placeItemBackInInventory(internal.getStackInSlot(i));
-					if (internal instanceof IItemHandlerModifiable ihm)
-						ihm.setStackInSlot(i, ItemStack.EMPTY);
+				for (int i = 0; i < internal.getContainerSize(); ++i) {
+					playerIn.getInventory().placeItemBackInInventory(internal.getItem(i));
+					internal.setItem(i, ItemStack.EMPTY);
 				}
 			}
 		}

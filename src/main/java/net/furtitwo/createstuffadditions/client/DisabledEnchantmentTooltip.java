@@ -1,9 +1,8 @@
 package net.furtitwo.createstuffadditions.client;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -27,7 +26,7 @@ import java.util.function.Predicate;
  * Shows the mod's enchantments that the server config disables as a red "Name [Disabled]" line,
  * on enchanted items and on enchanted books. Uses the server values synced through the map variables.
  */
-@EventBusSubscriber(Dist.CLIENT)
+@Environment(EnvType.CLIENT)
 public final class DisabledEnchantmentTooltip {
 	/** Enchantment -> "is enabled" flag. */
 	private static final Map<ResourceKey<Enchantment>, Predicate<MapVariables>> TOGGLES = Map.of(
@@ -45,18 +44,20 @@ public final class DisabledEnchantmentTooltip {
 		return ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.fromNamespaceAndPath("create_sa", name));
 	}
 
-	@SubscribeEvent
-	public static void onTooltip(ItemTooltipEvent event) {
+	/** PORT: NeoForge ItemTooltipEvent -> Fabric ItemTooltipCallback (also fired after the vanilla lines are built). */
+	public static void register() {
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> onTooltip(stack, lines));
+	}
+
+	private static void onTooltip(ItemStack stack, List<Component> lines) {
 		var level = Minecraft.getInstance().level;
 		if (level == null)
 			return;
-		ItemStack stack = event.getItemStack();
 		ItemEnchantments enchants = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
 		ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
 		if (enchants.isEmpty() && stored.isEmpty())
 			return;
 		MapVariables vars = MapVariables.get(level);
-		List<Component> lines = event.getToolTip();
 		mark(enchants, vars, lines);
 		mark(stored, vars, lines);
 	}

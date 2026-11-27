@@ -1,6 +1,6 @@
 package net.furtitwo.createstuffadditions.client.renderer.item;
 
-import net.neoforged.neoforge.capabilities.Capabilities;
+import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.ItemStack;
@@ -44,8 +44,8 @@ public class GrapplinWhiskItemRenderer extends CustomRenderedItemModelRenderer {
 		float offset = -0.125f;
 		float worldTime = AnimationTickHolder.getRenderTime() / 10;
 		float angle = worldTime * -12.5f;
-		if (stack.getCapability(Capabilities.FluidHandler.ITEM).getFluidInTank(0).getAmount() > 0) {
-			angle = worldTime * (-12.5f + (float) Math.round((stack.getCapability(Capabilities.FluidHandler.ITEM).getFluidInTank(0).getAmount() / (CreateSaModVariables.MapVariables.get(player.level()).gadgetCapacity * 5f)) * -15) * 4f);
+		if (FuelStorage.amount(stack, 0) > 0) {
+			angle = worldTime * (-12.5f + (float) Math.round((FuelStorage.amount(stack, 0) / (CreateSaModVariables.MapVariables.get(player.level()).gadgetCapacity * 5f)) * -15) * 4f);
 			if (stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getBoolean("tagHooked"))
 				angle = worldTime * 140.0f;
 		}

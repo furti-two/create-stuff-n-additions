@@ -1,23 +1,26 @@
 package net.furtitwo.createstuffadditions.logic.event;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.LevelAccessor;
 
 import net.furtitwo.createstuffadditions.configuration.CreateSaConfigConfiguration;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables.MapVariables;
 
 /** Copies the server config into the synced map variables whenever a player logs in, then sends them to every player. */
-@EventBusSubscriber
 public final class ConfigSync {
 	private ConfigSync() {
 	}
 
-	@SubscribeEvent
-	public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-		LevelAccessor level = event.getEntity().level();
+	/** PORT: replaces @EventBusSubscriber. Call once from the common entrypoint (onInitialize). */
+	public static void register() {
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onPlayerLoggedIn(handler.getPlayer()));
+	}
+
+	/** PlayerEvent.PlayerLoggedInEvent -> ServerPlayConnectionEvents.JOIN. */
+	public static void onPlayerLoggedIn(ServerPlayer player) {
+		LevelAccessor level = player.level();
 		MapVariables vars = MapVariables.get(level);
 		vars.brassJetpackMaxHeight = (double) CreateSaConfigConfiguration.BRASSJETPACKMAXHEIGHT.get();
 		vars.andesiteJetpackMaxHeight = (double) CreateSaConfigConfiguration.ANDESITEJETPACKMAXHEIGHT.get();

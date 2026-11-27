@@ -1,9 +1,5 @@
 package net.furtitwo.createstuffadditions.logic.tool;
 
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -17,14 +13,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
-import net.furtitwo.createstuffadditions.item.CustomFluidHandlerItemStack;
+import net.furtitwo.createstuffadditions.fuel.FuelStorage;
+import net.furtitwo.createstuffadditions.fuel.FuelType;
 import net.furtitwo.createstuffadditions.network.CreateSaModVariables;
 
 import java.util.List;
@@ -50,8 +47,7 @@ public final class PortableDrill {
 
 	/** Called from {@code Item.mineBlock}; {@code minedState} is the state of the block that was broken. */
 	public static void onBlockBroken(LevelAccessor world, BlockPos pos, BlockState minedState, Entity entity, ItemStack drill) {
-		IFluidHandlerItem tanks = drill.getCapability(Capabilities.FluidHandler.ITEM);
-		if (tanks.getFluidInTank(0).getAmount() <= 0 || tanks.getFluidInTank(1).getAmount() <= 0)
+		if (!hasBothFluids(drill))
 			return;
 		consumeFluids(drill, FLUID_PER_BLOCK);
 
@@ -76,8 +72,7 @@ public final class PortableDrill {
 
 	/** Called every tick while the drill is the selected hotbar item: mining fatigue III while a tank is empty. */
 	public static void onSelectedTick(Entity entity, ItemStack drill) {
-		IFluidHandlerItem tanks = drill.getCapability(Capabilities.FluidHandler.ITEM);
-		if (tanks.getFluidInTank(0).getAmount() <= 0 || tanks.getFluidInTank(1).getAmount() <= 0) {
+		if (!hasBothFluids(drill)) {
 			if (entity instanceof LivingEntity living && !living.level().isClientSide())
 				living.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 2, 2, false, false));
 		}
@@ -123,13 +118,20 @@ public final class PortableDrill {
 		return hardness >= 0 && hardness < 50;
 	}
 
-	private static void consumeFluids(ItemStack drill, int amount) {
-		CustomFluidHandlerItemStack.drainTank(drill, new FluidStack(Fluids.WATER, amount), false);
-		CustomFluidHandlerItemStack.drainTank(drill, new FluidStack(Fluids.LAVA, amount), false);
+	/** Tank 0 (lava) and tank 1 (water) both hold something (FuelType.STEAM layout). */
+	private static boolean hasBothFluids(ItemStack drill) {
+		return FuelStorage.amount(drill, 0) > 0 && FuelStorage.amount(drill, 1) > 0;
 	}
 
+	/** PORT: was two CustomFluidHandlerItemStack.drainTank calls (water then lava); STEAM drains both tanks by {@code amount}. */
+	private static void consumeFluids(ItemStack drill, int amount) {
+		if (amount > 0)
+			FuelStorage.consume(drill, FuelType.STEAM, amount);
+	}
+
+	/** PORT: {@code ItemStack.getEnchantmentLevel(Holder)} is a NeoForge extension; vanilla equivalent. */
 	private static int enchantLevel(LevelAccessor world, ItemStack stack, ResourceKey<Enchantment> key) {
-		return stack.getEnchantmentLevel(world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key));
+		return EnchantmentHelper.getItemEnchantmentLevel(world.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key), stack);
 	}
 
 	/** One block of the Digging pattern: offsets of the block whose tag is tested, whose hardness is tested, and that is broken. */

@@ -12,7 +12,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 
+import net.furtitwo.createstuffadditions.util.PersistentData;
 import net.furtitwo.createstuffadditions.init.CreateSaModItems;
 import net.furtitwo.createstuffadditions.entity.DrillModuleEntity;
 import net.furtitwo.createstuffadditions.entity.BrassDroneEntity;
@@ -29,7 +31,7 @@ public final class DrillModule extends DroneModule {
 	protected void onMountedTick(LevelAccessor world, Entity module, BrassDroneEntity drone) {
 		Controller controller = activeController(drone);
 		if (controller == null) {
-			module.getPersistentData().putBoolean("tagActive", false);
+			PersistentData.of(module).putBoolean("tagActive", false);
 			return;
 		}
 		BlockPos below = module.blockPosition().below();
@@ -37,7 +39,7 @@ public final class DrillModule extends DroneModule {
 		Vec3 center = Vec3.atCenterOf(below);
 		for (Entity target : entitiesAround(world, center, 0.5)) {
 			if (target instanceof Mob && !(target instanceof DrillModuleEntity) && !(target instanceof BrassDroneEntity) && !hasOwnerName(target, controller.owner()))
-				target.hurt(new DamageSource(world.holderOrThrow(DamageTypes.GENERIC)), damage);
+				target.hurt(new DamageSource(world.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.GENERIC)), damage);
 		}
 		BlockState state = world.getBlockState(below);
 		float hardness = state.getDestroySpeed(world, below);
@@ -47,6 +49,6 @@ public final class DrillModule extends DroneModule {
 			CustomData.update(DataComponents.CUSTOM_DATA, controller.stack(), tag -> tag.putBoolean("tagAction", false));
 			cooldown(controller.owner(), controller.stack());
 		}
-		module.getPersistentData().putBoolean("tagActive", true);
+		PersistentData.of(module).putBoolean("tagActive", true);
 	}
 }

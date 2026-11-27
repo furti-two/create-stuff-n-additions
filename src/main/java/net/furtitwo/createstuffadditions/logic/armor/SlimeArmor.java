@@ -1,8 +1,6 @@
 package net.furtitwo.createstuffadditions.logic.armor;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -19,12 +17,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import net.furtitwo.createstuffadditions.init.CreateSaModItems;
+import net.furtitwo.createstuffadditions.util.PersistentData;
 
 /**
  * Slime armour. Boots: no fall damage and bounce back up on landing (sneak to stop bouncing).
  * Helmet: cling to a ceiling right above the head, and bounce off walls when flying into them with an elytra.
+ * <p>
+ * PORT: LivingIncomingDamageEvent -> ServerLivingEntityEvents.ALLOW_DAMAGE (server only; returning false cancels like
+ * setCanceled(true); the amount is never modified, so no mixin is needed). getPersistentData() -> {@link PersistentData}.
  */
-@EventBusSubscriber
 public final class SlimeArmor {
 	/** Downward speed of the last airborne tick, in the player's persistent data. */
 	private static final String FALL_SPEED_KEY = "slimeFalling";
@@ -34,9 +35,13 @@ public final class SlimeArmor {
 	private SlimeArmor() {
 	}
 
+	public static void init() {
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(SlimeArmor::allowDamage);
+	}
+
 	/** Worn tick of the slime boots (both sides). */
 	public static void onBootsTick(Level level, Player player) {
-		CompoundTag data = player.getPersistentData();
+		CompoundTag data = PersistentData.of(player);
 		if (player.isShiftKeyDown()) {
 			data.putDouble(FALL_SPEED_KEY, 0);
 			return;
@@ -70,19 +75,14 @@ public final class SlimeArmor {
 		player.setDeltaMovement(new Vec3(player.getDeltaMovement().x(), 0.1, player.getDeltaMovement().z()));
 	}
 
-	/** Flying into a wall with the slime helmet: cancel the damage, take 0.2 instead and bounce back. */
-	@SubscribeEvent
-	public static void onIncomingDamage(LivingIncomingDamageEvent event) {
-		LivingEntity entity = event.getEntity();
-		DamageSource source = event.getSource();
-		float amount = event.getAmount();
+	/** Flying into a wall with the slime helmet: cancel the damage (return false), take 0.2 instead and bounce back. */
+	private static boolean allowDamage(LivingEntity entity, DamageSource source, float amount) {
 		if (entity.getItemBySlot(EquipmentSlot.HEAD).getItem() != CreateSaModItems.SLIME_HELMET.get() || !source.is(DamageTypes.FLY_INTO_WALL) || amount <= 0.5)
-			return;
-		event.setCanceled(true);
+			return true;
 		Level level = entity.level();
 		playSlimeJump(level, entity, 1f);
 		// Re-enters this handler with 0.2, below the 0.5 threshold
-		entity.hurt(new DamageSource(level.holderOrThrow(DamageTypes.FLY_INTO_WALL)), 0.2f);
+		entity.hurt(level.damageSources().flyIntoWall(), 0.2f);
 		Vec3 look = entity.getLookAngle();
 		entity.setDeltaMovement(new Vec3(look.x * -0.2 * amount, look.y * -0.2 * amount, look.z * -0.2 * amount));
 		if (level instanceof ServerLevel server) {
@@ -90,6 +90,7 @@ public final class SlimeArmor {
 			helmet.hurtAndBreak(1, server, null, item -> {
 			});
 		}
+		return false;
 	}
 
 	private static void playSlimeJump(Level level, LivingEntity entity, float volume) {

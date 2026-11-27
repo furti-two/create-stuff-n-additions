@@ -1,7 +1,5 @@
 package net.furtitwo.createstuffadditions.logic.gadget;
 
-import net.neoforged.neoforge.fluids.FluidStack;
-
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -17,15 +15,15 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
 import net.furtitwo.createstuffadditions.entity.FlamethrowerPr2Entity;
 import net.furtitwo.createstuffadditions.entity.FlamethrowerPrEntity;
 import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 import net.furtitwo.createstuffadditions.init.CreateSaModEntities;
-import net.furtitwo.createstuffadditions.item.CustomFluidHandlerItemStack;
+import net.furtitwo.createstuffadditions.fuel.FuelType;
 
 /**
  * Flamethrower: right-click toggles it; while active and held it fires a flame projectile every tick, burning lava.
@@ -56,10 +54,11 @@ public final class Flamethrower {
 			setActive(stack, false);
 			return;
 		}
-		boolean hellfire = stack.getEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(HELLFIRE)) != 0;
+		boolean hellfire = EnchantmentHelper.getItemEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(HELLFIRE), stack) != 0;
 		if (!level.isClientSide())
 			shoot(level, holder, hellfire ? soulFlame(level) : flame(level), hellfire ? 4 : 2);
-		CustomFluidHandlerItemStack.drainTank(stack, new FluidStack(Fluids.LAVA, hellfire ? 100 : 10), false);
+		// PORT: was CustomFluidHandlerItemStack.drainTank(stack, FluidStack(LAVA, ...)); the flamethrower's only tank is lava.
+		FuelStorage.consume(stack, FuelType.HEAT, hellfire ? 100 : 10);
 		if (!level.isClientSide())
 			GadgetSounds.play(level, holder.getX(), holder.getY(), holder.getZ(), SoundEvents.BLAZE_SHOOT, 0.2f, (float) (Mth.nextInt(RandomSource.create(), 15, 25) * 0.1));
 	}

@@ -1,8 +1,6 @@
 
 package net.furtitwo.createstuffadditions.entity;
 
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.Explosion;
@@ -22,7 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 import net.furtitwo.createstuffadditions.logic.drone.BrassCubeBehaviour;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class BrassCubeREntity extends PathfinderMob {
 	public BrassCubeREntity(EntityType<BrassCubeREntity> type, Level world) {
@@ -95,9 +93,6 @@ public class BrassCubeREntity extends PathfinderMob {
 	@Override
 	public boolean canBeCollidedWith() {
 		return true;
-	}
-
-	public static void init(RegisterSpawnPlacementsEvent event) {
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {

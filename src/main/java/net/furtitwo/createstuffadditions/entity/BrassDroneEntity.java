@@ -1,8 +1,6 @@
 
 package net.furtitwo.createstuffadditions.entity;
 
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.Level;
@@ -31,7 +29,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.furtitwo.createstuffadditions.logic.drone.BrassDroneBehaviour;
 import net.furtitwo.createstuffadditions.init.CreateSaModEntities;
 
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -128,9 +126,6 @@ public class BrassDroneEntity extends TamableAnimal {
 
 	@Override
 	protected void pushEntities() {
-	}
-
-	public static void init(RegisterSpawnPlacementsEvent event) {
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {

@@ -1,6 +1,6 @@
 package net.furtitwo.createstuffadditions.fuel;
 
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.fabricmc.fabric.api.registry.FuelRegistry;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvent;
@@ -17,9 +17,28 @@ public final class FuelRefuel {
 	private FuelRefuel() {
 	}
 
+	/**
+	 * Burn time of one item in ticks, 0 when it does not burn.
+	 * PORT: NeoForge {@code ItemStack.getBurnTime(null)} -> Fabric {@code FuelRegistry} (vanilla fuels plus those added by mods).
+	 * PORT-TODO: NeoForge also honoured per-stack burn times ({@code IItemExtension.getBurnTime}) and the furnace_fuels data map;
+	 * Fabric's registry is per item only.
+	 */
+	public static int burnTime(ItemStack stack) {
+		if (stack.isEmpty())
+			return 0;
+		Integer time = FuelRegistry.INSTANCE.get(stack.getItem());
+		return time == null ? 0 : time;
+	}
+
+	/** Gives {@code stack} to the player, dropping it when the inventory is full (PORT: was {@code ItemHandlerHelper.giveItemToPlayer}). */
+	public static void giveToPlayer(Player player, ItemStack stack) {
+		if (!stack.isEmpty())
+			player.getInventory().placeItemBackInInventory(stack);
+	}
+
 	/** mB of lava-equivalent fuel one item gives: 10 mB per 200 ticks of burn time, as before. */
 	public static int burnValueMb(ItemStack stack) {
-		int burnTime = stack.getBurnTime(null);
+		int burnTime = burnTime(stack);
 		return burnTime <= 0 ? 0 : (int) Math.round(burnTime * 0.005) * FuelStorage.MB_PER_UNIT;
 	}
 
@@ -63,7 +82,8 @@ public final class FuelRefuel {
 			sound = SoundEvents.BUCKET_EMPTY;
 		} else if (type.uses(FuelType.Resource.LAVA) && (value = burnValueMb(source)) > 0) {
 			resource = FuelType.Resource.LAVA;
-			remainder = source.getCraftingRemainingItem();
+			// PORT: NeoForge IItemStackExtension.getCraftingRemainingItem -> FabricItem.getRecipeRemainder
+			remainder = source.getItem().getRecipeRemainder(source);
 			sound = SoundEvents.FIRE_EXTINGUISH;
 		} else {
 			return false;
@@ -77,7 +97,7 @@ public final class FuelRefuel {
 			if (lastOne)
 				access.set(remainder);
 			else
-				ItemHandlerHelper.giveItemToPlayer(player, remainder);
+				giveToPlayer(player, remainder);
 		}
 		player.playSound(sound, 0.8f, 0.8f + player.level().getRandom().nextFloat() * 0.1f);
 		return true;

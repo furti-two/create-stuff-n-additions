@@ -3,9 +3,11 @@ package net.furtitwo.createstuffadditions.mixins;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Mixin;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 
 import net.furtitwo.createstuffadditions.logic.armor.NetheriteFireImmunity;
+import net.furtitwo.createstuffadditions.util.PersistentData;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 
@@ -13,6 +15,10 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 public class NetheriteFireImuneMixin {
 	@ModifyReturnValue(method = "fireImmune()Z", at = @At("RETURN"))
 	public boolean create$onFireImmune(boolean original) {
-		return ((Entity) (Object) this).getPersistentData().getBoolean(NetheriteFireImmunity.FIRE_IMMUNE_KEY) || original;
+		if (original)
+			return true;
+		// PORT: getPersistentData() -> Fabric attachment (peek: no tag is created for every entity asking)
+		CompoundTag data = ((Entity) (Object) this).getAttached(PersistentData.TYPE);
+		return data != null && data.getBoolean(NetheriteFireImmunity.FIRE_IMMUNE_KEY);
 	}
 }

@@ -3,7 +3,6 @@ package net.furtitwo.createstuffadditions.logic.gadget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
@@ -36,7 +35,8 @@ public enum FlameProjectile {
 	FLAME(ParticleTypes.FLAME, ParticleTypes.SMALL_FLAME, 1, 20, 4, true),
 	SOUL(ParticleTypes.SOUL_FIRE_FLAME, ParticleTypes.SMOKE, 10, 40, 8, false);
 
-	private static final TagKey<Block> SOUL_FIRE_BASE = BlockTags.create(ResourceLocation.parse("minecraft:soul_fire_base_blocks"));
+	/** PORT: was {@code BlockTags.create(...)} (NeoForge addition), same vanilla tag. */
+	private static final TagKey<Block> SOUL_FIRE_BASE = BlockTags.SOUL_FIRE_BASE_BLOCKS;
 
 	private final SimpleParticleType coreParticle;
 	private final SimpleParticleType trailParticle;

@@ -4,15 +4,12 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import net.furtitwo.createstuffadditions.item.armor.FuelableChestplateItem;
@@ -20,7 +17,7 @@ import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 
 import net.createmod.catnip.animation.AnimationTickHolder;
 
-import com.simibubi.create.foundation.mixin.accessor.EntityRenderDispatcherAccessor;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -62,16 +59,13 @@ public class FuelableChestplateLayer<T extends LivingEntity, M extends EntityMod
 		return -0.5f - 8f * FuelStorage.fillRatio(stack, item.getFuelType(), item.getDisplayCapacity(entity.level()));
 	}
 
-	public static void registerOnAll(EntityRenderDispatcher dispatcher) {
-		for (EntityRenderer<? extends Player> renderer : dispatcher.getSkinMap().values())
-			registerOn(renderer);
-		for (EntityRenderer<?> renderer : ((EntityRenderDispatcherAccessor) dispatcher).create$getRenderers().values())
-			registerOn(renderer);
-	}
-
+	/**
+	 * PORT: NeoForge EntityRenderersEvent.AddLayers (walked every renderer through Create's dispatcher accessor) ->
+	 * Fabric LivingEntityFeatureRendererRegistrationCallback, called for every living renderer (player skins included) on each renderer reload.
+	 */
 	@SuppressWarnings({"rawtypes", "unchecked"})
-	private static void registerOn(EntityRenderer<?> renderer) {
-		if (renderer instanceof LivingEntityRenderer living && living.getModel() instanceof HumanoidModel)
-			living.addLayer(new FuelableChestplateLayer<>(living));
+	public static void registerOn(LivingEntityRenderer<?, ?> renderer, LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper helper) {
+		if (renderer.getModel() instanceof HumanoidModel)
+			helper.register(new FuelableChestplateLayer((LivingEntityRenderer) renderer));
 	}
 }

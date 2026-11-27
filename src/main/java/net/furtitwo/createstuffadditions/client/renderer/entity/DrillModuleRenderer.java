@@ -2,6 +2,8 @@
 package net.furtitwo.createstuffadditions.client.renderer.entity;
 
 import net.minecraft.resources.ResourceLocation;
+
+import net.furtitwo.createstuffadditions.util.EntityPersistentData;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
@@ -14,8 +16,9 @@ public class DrillModuleRenderer extends MobRenderer<DrillModuleEntity, Modeldri
 	}
 
 	@Override
+	// PORT-TODO: getPersistentData() -> EntityPersistentData (shared Fabric attachment, not synced, same as NeoForge). The texture only changes if the logic (logic/drone/*) writes these tags with EntityPersistentData on the logical client too; otherwise sync via SynchedEntityData or attachment syncWith.
 	public ResourceLocation getTextureLocation(DrillModuleEntity entity) {
-		if (entity.getPersistentData().getBoolean("tagActive")) {
+		if (EntityPersistentData.get(entity).getBoolean("tagActive")) {
 			return ResourceLocation.parse("create_sa:textures/entities/moving_drill_module.png");
 		}
 		return ResourceLocation.parse("create_sa:textures/entities/static_drill_module.png");

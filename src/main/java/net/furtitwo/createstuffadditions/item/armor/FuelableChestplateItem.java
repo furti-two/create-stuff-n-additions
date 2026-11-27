@@ -1,5 +1,8 @@
 package net.furtitwo.createstuffadditions.item.armor;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,7 +38,7 @@ import java.util.List;
  * Armour material / bar/ tooltip / refuelling / update tick only while worn.
  * Per-tick doesn't affect ItemStack, so not resynced every tick.
  */
-public abstract class FuelableChestplateItem extends ArmorItem implements FuelableItem {
+public abstract class FuelableChestplateItem extends ArmorItem implements FuelableItem, PiglinNeutralArmor {
 	/** mB drained from every used tank each time the item works. */
 	public static final int DRAIN_MB = 10;
 
@@ -90,6 +93,7 @@ public abstract class FuelableChestplateItem extends ArmorItem implements Fuelab
 		FuelStorage.consume(stack, fuelType, DRAIN_MB);
 	}
 
+	/** PORT: was IItemExtension.makesPiglinsNeutral; now read by mixins.armor.PiglinAiMixin. */
 	@Override
 	public boolean makesPiglinsNeutral(ItemStack stack, LivingEntity wearer) {
 		return piglinNeutral;
@@ -120,12 +124,21 @@ public abstract class FuelableChestplateItem extends ArmorItem implements Fuelab
 		return refuelFromCursor(self, other, slot, action, player, access);
 	}
 
-	@Override
+	/**
+	 * Texture drawn on the custom chestplate model.
+	 * PORT: was an override of NeoForge's IItemExtension.getArmorTexture, never called by Fabric. Vanilla's
+	 * HumanoidArmorLayer would draw the material layer ("create_sa:invisible") on the vanilla model instead.
+	 * PORT-TODO: the client unit (ClientEvents/ChestplateVisuals) must register a Fabric ArmorRenderer
+	 * (ArmorRenderer.register) for every FuelableChestplateItem, drawing ArmorModelCache.armor(item, visual) with this
+	 * texture; otherwise powered chestplates render invisible on the wearer.
+	 */
 	public abstract ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel);
 
 	@Override
 	public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> list, TooltipFlag flag) {
-		ChestplateTooltip.append(this, stack, context.level(), list);
+		// PORT: Item.TooltipContext.level() is a NeoForge extension; the client-only tooltip reads the client level itself.
+		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT)
+			ChestplateTooltip.append(this, stack, list);
 		super.appendHoverText(stack, context, list, flag);
 	}
 

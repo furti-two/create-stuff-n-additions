@@ -1,14 +1,11 @@
 package net.furtitwo.createstuffadditions.logic.tank;
 
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -25,6 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import net.furtitwo.createstuffadditions.fuel.FluidAmount;
 import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 import net.furtitwo.createstuffadditions.fuel.FuelType;
 import net.furtitwo.createstuffadditions.item.CustomFluidHandlerItemStack;
@@ -42,8 +40,8 @@ import org.jetbrains.annotations.Nullable;
  * Steam items carry both tags and keep lava in tank 0 and water in tank 1.
  */
 public final class TankFilling {
-	public static final TagKey<Item> FILLABLE = ItemTags.create(ResourceLocation.parse("create_sa:fillable"));
-	public static final TagKey<Item> FUELABLE = ItemTags.create(ResourceLocation.parse("create_sa:fuelable"));
+	public static final TagKey<Item> FILLABLE = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("create_sa", "fillable"));
+	public static final TagKey<Item> FUELABLE = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("create_sa", "fuelable"));
 
 	/** mB moved per slot and per pass by a tank sitting in an inventory. */
 	private static final int TICK_TRANSFER_MB = 10;
@@ -67,7 +65,7 @@ public final class TankFilling {
 	}
 
 	/** True when the tank of {@code target} receiving {@code resource} is not full. */
-	static boolean hasSpace(IFluidHandlerItem handler, ItemStack target, FuelType.Resource resource) {
+	static boolean hasSpace(CustomFluidHandlerItemStack handler, ItemStack target, FuelType.Resource resource) {
 		int tank = targetTank(target, resource);
 		return handler.getFluidInTank(tank).getAmount() < handler.getTankCapacity(tank);
 	}
@@ -92,7 +90,7 @@ public final class TankFilling {
 
 	/** Tank used in hand: picks up the water / lava source block the player looks at (water sources inside waterlogged blocks are not removed). */
 	public static void onTankUse(Level level, Player player, ItemStack tank, FuelType.Resource resource) {
-		IFluidHandlerItem handler = FuelStorage.handler(tank);
+		CustomFluidHandlerItemStack handler = FuelStorage.handler(tank);
 		if (handler == null || handler.getFluidInTank(0).getAmount() >= handler.getTankCapacity(0))
 			return;
 		Vec3 eye = player.getEyePosition(1f);
@@ -148,14 +146,14 @@ public final class TankFilling {
 		private void offer(ItemStack target, FuelType.Resource resource) {
 			if (!target.is(acceptingTag(resource)) || (source != null && FuelStorage.amount(source, 0) <= 0))
 				return;
-			IFluidHandlerItem handler = FuelStorage.handler(target);
+			CustomFluidHandlerItemStack handler = FuelStorage.handler(target);
 			if (handler != null)
 				hasSpace = hasSpace(handler, target, resource);
 			if (!hasSpace)
 				return;
 			FuelStorage.fill(target, resource, mb, false);
 			if (source != null)
-				CustomFluidHandlerItemStack.drainTank(source, new FluidStack(resource.fluid, mb), false);
+				CustomFluidHandlerItemStack.drainTank(source, new FluidAmount(resource.fluid, mb), false);
 			playSound(level, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.BUCKET_EMPTY, 0.01f, 2f);
 		}
 	}
