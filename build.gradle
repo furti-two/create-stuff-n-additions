@@ -1,46 +1,114 @@
 plugins {
-    id 'eclipse'
-    id 'net.neoforged.moddev' version '1.0.21'
+    // Loom 1.17 is the last line that runs on Java 21 (1.18+ needs Java 25). "fabric-loom" = remapping Loom for obfuscated MC (1.21.1).
+    id 'fabric-loom' version '1.17.21'
+    id 'maven-publish'
 }
 
-version = '2.1.5.a'
-base.archivesName = "create_sa"
+version = project.mod_version
+group = project.maven_group
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+base {
+    archivesName = project.archives_base_name
+}
 
-neoForge {
-    version = "21.1.267"
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
 
-    runs {
-        client {
-            client()
-
-            def mcreatorJvmOptions = System.getenv('MCREATOR_JVM_OPTIONS')
-            if (mcreatorJvmOptions) {
-                mcreatorJvmOptions.split("\\s+").findAll { it.trim() }.each { arg ->
-                    jvmArgument(arg)
-                }
-            }
-        }
-        server {
-            server()
-        }
-
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
+repositories {
+    maven { url = "https://maven.createmod.net" } // Ponder, Catnip, Flywheel
+    exclusiveContent { // Create Fabric 1.21.1 WIP snapshot, Porting-Lib, Registrate-Fabric
+        forRepository { maven { url = "https://mvn.devos.one/snapshots" } }
+        filter {
+            includeGroup("com.simibubi.create")
+            includeGroupByRegex("io\\.github\\.fabricators_of_create.*")
+            includeGroup("com.tterrag.registrate_fabric")
         }
     }
+    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" } // Forge Config API Port
+    exclusiveContent { // Sable Companion: optional Sable (physics sub-levels) compatibility API
+        forRepository { maven { url = "https://maven.ryanhcode.dev/releases" } }
+        filter { includeGroup("dev.ryanhcode.sable-companion"); includeGroup("dev.ryanhcode.sable") }
+    }
+    exclusiveContent { // Veil: rendering library required by Sable (only used by the -PwithSable dev run)
+        forRepository { maven { url = "https://maven.blamejared.com" } }
+        filter { includeGroup("foundry.veil") }
+    }
+}
 
+loom {
+    // Mojang mappings: the vanilla names used by the NeoForge code stay valid.
     mods {
-        testproject {
+        create_sa {
             sourceSet sourceSets.main
         }
+    }
+    runs {
+        client {
+            def mcreatorJvmOptions = System.getenv('MCREATOR_JVM_OPTIONS')
+            if (mcreatorJvmOptions) {
+                mcreatorJvmOptions.split("\\s+").findAll { it.trim() }.each { arg -> vmArg(arg) }
+            }
+        }
+    }
+}
+
+def portingLibModules = ['attributes', 'base', 'blocks', 'brewing', 'chunk_loading', 'client_events', 'common', 'config', 'core',
+                         'data', 'entity', 'fluids', 'gui_utils', 'item_abilities', 'items', 'level_events', 'loot', 'mixin_extensions',
+                         'model_data', 'model_loader', 'models', 'obj_loader', 'recipe_book_categories', 'registry', 'render_types',
+                         'resources', 'tags', 'transfer']
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Config: ModConfigSpec kept as is, registered through NeoForgeConfigRegistry
+    modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${project.forge_config_api_port_version}"
+
+    // Create ecosystem
+    // PORT-TODO: no official Create Fabric 1.21.1 release exists; this is an unpublished WIP snapshot (to be validated by the user).
+    if (project.hasProperty("createRuntime")) {
+        modImplementation("${project.create_fabric_artifact}:${project.create_fabric_version}") { transitive = false }
+        portingLibModules.each { modImplementation("io.github.fabricators_of_create.Porting-Lib:${it}:${project.porting_lib_version}") { transitive = false } }
+    } else {
+        modCompileOnly("${project.create_fabric_artifact}:${project.create_fabric_version}") { transitive = false }
+        portingLibModules.each { modCompileOnly("io.github.fabricators_of_create.Porting-Lib:${it}:${project.porting_lib_version}") { transitive = false } }
+    }
+    modImplementation("net.createmod.ponder:Ponder-Fabric-${project.minecraft_version}:${project.ponder_version}") {
+        exclude group: "dev.engine-room.flywheel" // Ponder pulls Flywheel 1.0.0-9 (api + impl both on the runtime classpath)
+    }
+    modCompileOnly("dev.engine-room.flywheel:flywheel-fabric-api-${project.minecraft_version}:${project.flywheel_version}")
+    modRuntimeOnly("dev.engine-room.flywheel:flywheel-fabric-${project.minecraft_version}:${project.flywheel_version}")
+
+    // Bundled (Jar-in-Jar via Loom include). Without Sable it answers "no sub-level" and identity transforms; with Sable it delegates to Sable.
+    include(modImplementation("dev.ryanhcode.sable-companion:sable-companion-fabric-${project.minecraft_version}:${project.sable_companion_version}"))
+    // Test with the real Sable in the dev run only: ./gradlew runClient -PwithSable (never shipped)
+    if (project.hasProperty("withSable"))
+        modRuntimeOnly("dev.ryanhcode.sable:sable-fabric-${project.minecraft_version}:${project.sable_version}") {
+            // Veil's own libraries are bundled inside the Veil jar
+            exclude group: "gg.moonflower"
+            exclude group: "io.github.ocelot"
+        }
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    options.encoding = 'UTF-8'
+    options.release = 21
 }
 
-apply from: 'mcreator.gradle'
+jar {
+    inputs.property "archivesName", project.base.archivesName
+    from("LICENSE") {
+        rename { "${it}_${inputs.properties.archivesName}" }
+    }
+}

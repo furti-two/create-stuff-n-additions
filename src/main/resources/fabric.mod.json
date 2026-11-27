@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "create_sa",
+  "version": "${version}",
+  "name": "Create Stuff 'N Additions",
+  "description": "Create Stuff & Additions is a mod that uses the resources of Create to offer a new set of equipment, tools and gadget! Equipments that increase your physical abilities (Your Strength or Mining Speed) but also give you new ways to move, floating, bouncing and even flying! Depending on your type of equipment (brass, andesite or copper) you will need different fuels such as steam (using water and fuel), thermal energy (using fuel) or hydraulic energy (using water)! This mod also adds a lot of  recipes that make certain Minecraft items (Chainmail Armor, Coral, Netherrack, Crying Obsidian and Magma Cream...) craftable with the new ways added by Create such as haunting and filling!",
+  "authors": [
+    "Furti_Two"
+  ],
+  "contributors": [
+    "FuzeIII",
+    "To0pa"
+  ],
+  "contact": {
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/create-stuff-additions"
+  },
+  "license": "AFL-3.0",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.furtitwo.createstuffadditions.CreateSaModFabric"
+    ],
+    "client": [
+      "net.furtitwo.createstuffadditions.client.CreateSaClientFabric"
+    ]
+  },
+  "mixins": [
+    "mixins.create_sa.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "forgeconfigapiport": "*",
+    "create": "*"
+  },
+  "suggests": {
+    "sable": ">=2.0.0"
+  }
+}

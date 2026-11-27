@@ -3,9 +3,13 @@
   "package": "net.furtitwo.createstuffadditions.mixins",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "NetheriteFireImuneMixin",
+    "NetheriteFireImuneMixin"
+  ],
+  "client": [
     "AbstractClientPlayerMixin"
   ],
-  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  },
   "minVersion": "0.8"
 }
