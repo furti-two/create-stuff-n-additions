@@ -1,0 +1,10 @@
+{
+  "item_desc.andesite_exoskeleton.desc": "Enhances the wielder's §dphysical abilities. §5Mines much faster while consuming §dfuel. §5Recharges with a §dFuelling §dTank §5or with coal (gadget in the offhand and drop the fuel).",
+  "item_desc.fueling_tank.desc": "Automatically §drecharges §5gadgets and armour that use §dfuel.",
+  "item.create_sa.medium_fueling_tank": "Medium Fuelling Tank",
+  "item.create_sa.large_fueling_tank": "Large Fuelling Tank",
+  "item_desc.creative_tank.desc": "Automatically §drefills §5gadgets and armour that use §dwater §5and §dfuel.",
+  "item.create_sa.small_fueling_tank": "Small Fuelling Tank",
+  "item_desc.andesite_jetpack.desc": "Allows the player to §dfly, §dswim, §5and §dmove faster. §5Works with §dfuel §5to spin small propellers at extreme speed. Recharges with a §dFuelling §dTank§5 or with coal (gadget in the offhand and drop the fuel).",
+  "item_desc.filling_tank.desc": "Automatically §drefills §5gadgets and armour that use §dwater."
+}

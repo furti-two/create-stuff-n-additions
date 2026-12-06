@@ -2,6 +2,13 @@
 package net.furtitwo.createstuffadditions.item;
 
 import javax.annotation.Nullable;
+
+import net.furtitwo.createstuffadditions.fuel.FuelType;
+import net.furtitwo.createstuffadditions.fuel.FuelableItem;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import net.minecraftforge.common.ToolAction;
 import net.minecraftforge.common.ToolActions;
@@ -49,7 +56,12 @@ import java.util.List;
 import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 
 @Mod.EventBusSubscriber(bus = Mod.EventBusSubscriber.Bus.MOD)
-public class PortableDrillItem extends TieredItem {
+public class PortableDrillItem extends TieredItem implements FuelableItem {
+	@Override
+	public FuelType getFuelType() {
+		return FuelType.STEAM;
+	}
+
 	private static final Tier TOOL_TIER = new Tier() {
 		@Override
 		public int getUses() {
@@ -169,6 +181,11 @@ public class PortableDrillItem extends TieredItem {
 			list.add(Component.literal(Component.translatable("item_desc.water").getString() + " \u00A78" + water + "/" + max));
 		}
 		super.appendHoverText(stack, tooltipLevel, list, flag);
+	}
+
+	@Override
+	public boolean overrideOtherStackedOnMe(ItemStack localTool, ItemStack potentialFuel, Slot slot, ClickAction action, Player player, SlotAccess access) {
+		return refuelFromCursor(localTool, potentialFuel, slot, action, player, access);
 	}
 
 	@Override
