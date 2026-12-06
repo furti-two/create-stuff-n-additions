@@ -1,6 +1,12 @@
 
 package net.furtitwo.createstuffadditions.item;
 
+import net.furtitwo.createstuffadditions.fuel.FuelType;
+import net.furtitwo.createstuffadditions.fuel.FuelableItem;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 import net.fabricmc.api.EnvType;
@@ -44,7 +50,7 @@ import net.furtitwo.createstuffadditions.fuel.FuelStorage;
 import java.util.List;
 
 // PORT: the empty Forge @Mod.EventBusSubscriber (no handlers) was dropped.
-public class PortableDrillItem extends TieredItem implements ToolActionItem, EntitySwingListenerItem {
+public class PortableDrillItem extends TieredItem implements ToolActionItem, FuelableItem, EntitySwingListenerItem {
 	private static final Tier TOOL_TIER = new Tier() {
 		@Override
 		public int getUses() {
@@ -101,6 +107,17 @@ public class PortableDrillItem extends TieredItem implements ToolActionItem, Ent
 	public boolean isSuitableFor(ItemStack itemstack, BlockState blockstate) {
 		return !blockstate.is(BlockTags.NEEDS_DIAMOND_TOOL);
 	}
+
+	@Override
+	public boolean overrideOtherStackedOnMe(ItemStack localTool, ItemStack potentialFuel, Slot slot, ClickAction action, Player player, SlotAccess access) {
+		return refuelFromCursor(localTool, potentialFuel, slot, action, player, access);
+	}
+
+	@Override
+	public FuelType getFuelType() {
+		return FuelType.STEAM;
+	}
+
 
 	/** Stack-less vanilla variant, for callers that skip the Fabric hook. */
 	@Override
