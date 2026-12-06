@@ -1,6 +1,12 @@
 
 package net.furtitwo.createstuffadditions.item;
 
+import net.furtitwo.createstuffadditions.fuel.FuelType;
+import net.furtitwo.createstuffadditions.fuel.FuelableItem;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.common.ItemAbility;
@@ -48,7 +54,11 @@ import java.util.List;
 import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 
 @EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
-public class PortableDrillItem extends TieredItem {
+public class PortableDrillItem extends TieredItem implements FuelableItem {
+	@Override
+	public FuelType getFuelType() {
+		return FuelType.STEAM;
+	}
 	private static final Tier TOOL_TIER = new Tier() {
 		@Override
 		public int getUses() {
@@ -177,6 +187,11 @@ public class PortableDrillItem extends TieredItem {
 	@OnlyIn(Dist.CLIENT)
 	public void initializeClient(Consumer<IClientItemExtensions> consumer) {
 		consumer.accept(SimpleCustomRenderer.create(this, new PortableDrillItemRenderer()));
+	}
+
+	@Override
+	public boolean overrideOtherStackedOnMe(ItemStack localTool, ItemStack potentialFuel, Slot slot, ClickAction action, Player player, SlotAccess access) {
+		return refuelFromCursor(localTool, potentialFuel, slot, action, player, access);
 	}
 
 	@Override
