@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "CREATE_SA_GRAPPLIN_HOOKED",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "net/furtitwo/createstuffadditions/client/GrapplinArmPose",
+        "field": "POINT_AT_HOOK"
+      }
+    }
+  ]
+}
