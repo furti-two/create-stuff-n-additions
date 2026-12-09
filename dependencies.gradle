@@ -1,6 +1,9 @@
 repositories {
     maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
-    maven { url = "https://maven.ithundxr.dev/mirror" } // Registrate
+    exclusiveContent { // Registrate only: keeps the mirror from being queried (and failing the build) for every other dependency
+        forRepository { maven { url = "https://maven.ithundxr.dev/mirror" } }
+        filter { includeGroup("com.tterrag.registrate") }
+    }
     exclusiveContent { // Curios: optional accessory slots (Curios jetpack in the back slot)
         forRepository { maven { url = "https://maven.theillusivec4.top/" } }
         filter { includeGroup("top.theillusivec4.curios") }

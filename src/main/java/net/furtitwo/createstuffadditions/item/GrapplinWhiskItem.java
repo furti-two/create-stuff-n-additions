@@ -154,7 +154,7 @@ public class GrapplinWhiskItem extends Item implements CustomArmPoseItem, Fuelab
 	@Nullable
 	public ArmPose getArmPose(ItemStack stack, AbstractClientPlayer player, InteractionHand hand) {
 		if (GrapplinHook.isHooked(stack)) {
-			return ArmPose.BOW_AND_ARROW;
+			return net.furtitwo.createstuffadditions.client.GrapplinArmPose.POINT_AT_HOOK;
 		}
 		return ArmPose.ITEM;
 	}

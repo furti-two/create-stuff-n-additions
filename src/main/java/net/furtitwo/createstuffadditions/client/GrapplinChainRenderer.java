@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -32,8 +33,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 /**
- * Draws the Grapplin Whisk chain: for every entity holding a hooked, fuelled whisk, a line of chain items (two per block)
- * from just in front of its eyes to the hook position stored on the stack. Enchanted whisks show glinting chains.
+ * Draws the Grapplin Whisk chain: for every hooked, fuelled whisk held in either hand, a line of chain items (two per block)
+ * from the held item ({@link GrapplinArmPose#itemPosition}) to the hook position stored on the stack. Enchanted whisks show glinting chains.
  */
 @Mod.EventBusSubscriber(value = Dist.CLIENT)
 public final class GrapplinChainRenderer {
@@ -61,12 +62,11 @@ public final class GrapplinChainRenderer {
 		for (Entity entity : level.entitiesForRendering()) {
 			if (!(entity instanceof LivingEntity living))
 				continue;
-			ItemStack main = living.getMainHandItem();
-			ItemStack off = living.getOffhandItem();
-			if (isHookedWhisk(main))
-				renderChain(event, level, living, main, partialTick);
-			else if (isHookedWhisk(off))
-				renderChain(event, level, living, off, partialTick);
+			for (InteractionHand hand : InteractionHand.values()) {
+				ItemStack stack = living.getItemInHand(hand);
+				if (isHookedWhisk(stack))
+					renderChain(event, level, living, hand, stack, partialTick);
+			}
 		}
 	}
 
@@ -74,12 +74,11 @@ public final class GrapplinChainRenderer {
 		return stack.getItem() == CreateSaModItems.GRAPPLIN_WHISK.get() && StackData.read(stack).getBoolean("tagHooked") && FuelStorage.amount(stack, 0) > 0;
 	}
 
-	private static void renderChain(RenderLevelStageEvent event, ClientLevel level, LivingEntity holder, ItemStack whisk, float partialTick) {
-		Vec3 position = holder.getPosition(partialTick);
-		Vec3 view = holder.getViewVector(partialTick);
-		double startX = position.x() + view.x() * 1.25;
-		double startY = holder.getBbHeight() * 0.75 + position.y() + view.y() * 1.25;
-		double startZ = position.z() + view.z() * 1.25;
+	private static void renderChain(RenderLevelStageEvent event, ClientLevel level, LivingEntity holder, InteractionHand hand, ItemStack whisk, float partialTick) {
+		Vec3 start = GrapplinArmPose.itemPosition(holder, hand, whisk, event.getCamera(), partialTick);
+		double startX = start.x;
+		double startY = start.y;
+		double startZ = start.z;
 
 		CompoundTag tag = StackData.read(whisk);
 		Vec3 hook = new Vec3(tag.getDouble("xPostion") + 0.5, tag.getDouble("yPostion") + 0.5, tag.getDouble("zPostion") + 0.5);
