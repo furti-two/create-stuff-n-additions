@@ -12,6 +12,7 @@
   "client": [
     "AbstractClientPlayerMixin",
     "client.GuiGraphicsItemDecorationsMixin",
+    "client.HumanoidModelGrapplinMixin",
     "client.PlayerRendererArmMixin"
   ],
   "minVersion": "0.8",
